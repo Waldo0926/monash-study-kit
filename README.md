@@ -46,7 +46,7 @@ The Moodle query commands in this project (overview, due, grades, alerts, forums
 
 ## Requirements
 
-- An AI app that supports local MCP: **Claude Desktop** ([download](https://claude.ai/download)) or **Claude Code** are set up automatically; **Codex** (including Codex in the ChatGPT desktop app), **Cursor**, **VS Code**, **Windsurf** and **Gemini CLI** take one more command (see [Other AI clients](#other-ai-clients))
+- An AI app that supports local MCP: **Claude Desktop** ([download](https://claude.ai/download)) or **Claude Code** are set up automatically; **Codex** (including Codex in the ChatGPT desktop app), **Cursor**, **VS Code**, **Windsurf**, **Gemini CLI** and **Hermes Agent** take one more command (see [Other AI clients](#other-ai-clients))
 - **Chrome, Edge or Brave** (the Edge that ships with Windows is fine), used to log in to Moodle
 - A Monash account. Ed is optional: if your units don't use Ed (common in business, arts and media), Study Kit works with Moodle only
 - A Windows, macOS or Linux computer
@@ -126,7 +126,7 @@ Follow the prompts. There are four steps:
 4. **Connect your AI app**: adds `monash` to Claude Desktop and Claude Code automatically.
    - On macOS it quits Claude Desktop first (Claude overwrites config edits made while it is running), then reopens it.
    - On Windows it asks you to **fully quit** Claude Desktop first: tray icon at the bottom right → right-click → Quit.
-   - Using Codex, Cursor, VS Code, Windsurf or Gemini CLI? If this step says Claude Desktop is not found, ignore it. After setup, run `monash connect codex` (or `cursor`, `vscode`, `windsurf`, `gemini`) and restart that app.
+   - Using Codex, Cursor, VS Code, Windsurf, Gemini CLI or Hermes? If this step says Claude Desktop is not found, ignore it. After setup, run `monash connect codex` (or `cursor`, `vscode`, `windsurf`, `gemini`, `hermes`) and restart that app.
 
 At the end you can choose to sync right away. The first sync downloads all course files and takes a few minutes to around a quarter of an hour.
 
@@ -370,7 +370,7 @@ MCP is an open protocol and `monash mcp` is a standard local (stdio) MCP server,
 
 ```sh
 monash connect            # list clients and whether monash is connected
-monash connect cursor     # or codex, vscode, windsurf, gemini
+monash connect cursor     # or codex, vscode, windsurf, gemini, hermes
 ```
 
 It adds only the `monash` entry to the client's config file with the full path to the program, keeps everything else, and saves a backup first. Codex is set up with `codex mcp add` when the `codex` command exists. `--print` shows the entry without changing anything, and `--remove` takes it out again. `monash uninstall` removes it from every client.
@@ -396,6 +396,7 @@ Replace `/full/path/monash` in the examples with your path. **In JSON, Windows b
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | Untested |
 | VS Code (Copilot) | Command Palette → `MCP: Open User Configuration` | Untested |
 | Gemini CLI | `~/.gemini/settings.json` | Untested |
+| Hermes Agent | `~/.hermes/config.yaml` (or `$HERMES_HOME/config.yaml`) | Untested |
 | ChatGPT, Claude web / mobile app | `monash remote serve` with a free Cloudflare quick tunnel, a Cloudflare tunnel with a fixed address, or your own server | ChatGPT Plus works with the author's domain; see [Remote mode](https://docs.secureview.tech/study-kit/remote/) |
 
 Codex (`~/.codex/config.toml`), or simply run `codex mcp add monash -- /full/path/monash mcp`:
@@ -415,6 +416,17 @@ Cursor (`~/.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`) 
   }
 }
 ```
+
+Hermes Agent (`~/.hermes/config.yaml`, YAML), then type `/reload-mcp` in Hermes:
+
+```yaml
+mcp_servers:
+  monash:
+    command: "/full/path/monash"
+    args: ["mcp"]
+```
+
+Hermes can also run on Gemini models with a Google AI Studio API key. The Gemini desktop and web apps can't start local tools, so to use Gemini with Study Kit, use Gemini CLI or Hermes.
 
 VS Code (`mcp.json`; note the outer key is `servers`, not `mcpServers`):
 
@@ -544,7 +556,7 @@ You can also query directly in the terminal without any AI:
 | `monash ed export FIT2109 [--module "Week 3"] [--open]` | Zip a unit's Ed materials by week into Downloads |
 | `monash export FIT1043 [--sync] [--to DIR\|--no-ask] [--format pdf\|both\|md] [--dir] [--open]` | Export a unit's course materials (Moodle + Ed Lessons) with an index of what was left out and why |
 | `monash config` | View / change settings (restart your AI app afterwards) |
-| `monash connect [client]` | Connect to Codex, Cursor, VS Code, Windsurf or Gemini CLI (see [Other AI clients](#other-ai-clients)) |
+| `monash connect [client]` | Connect to Codex, Cursor, VS Code, Windsurf, Gemini CLI or Hermes Agent (see [Other AI clients](#other-ai-clients)) |
 | `monash remote serve` / `pair` / `clients` / `revoke` | Optional remote MCP for ChatGPT and Claude on the web ([Host it yourself](https://docs.secureview.tech/study-kit/remote/)) |
 | `monash gmail todo` / `sync` / `search` / `thread` | Optional school Gmail: unread inbox mail / sync / offline search / read a thread ([setup](#optional-gmail-and-attendance)) |
 | `monash attendance login` / `status` / `sync` / `overview` / `codes` | Optional attendance: log in / status / read the portal / saved classes / find check-in codes |
@@ -596,7 +608,7 @@ and sends no personal information; to turn it off: `monash config update_check f
 Claude Desktop or Claude Code: run `monash setup claude` to reconnect. On Windows, **fully quit** Claude from the tray first.
 If it still fails, check for errors under Claude Desktop → Settings → Developer.
 
-Codex, Cursor, VS Code, Windsurf or Gemini CLI: run `monash connect` to see whether the app is connected, then `monash connect <app>` and restart the app.
+Codex, Cursor, VS Code, Windsurf, Gemini CLI or Hermes: run `monash connect` to see whether the app is connected, then `monash connect <app>` and restart the app.
 
 ### The login window won't open / "no browser found"
 

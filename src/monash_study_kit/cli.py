@@ -24,7 +24,7 @@
     monash library --open        # 在浏览器里翻已同步的课件（只在本机）
     monash config                # 看/改设置
     monash update                # 更新到最新版
-    monash connect cursor        # 接进别的 AI 软件：codex、cursor、vscode、windsurf、gemini
+    monash connect cursor        # 接进别的 AI 软件：codex、cursor、vscode、windsurf、gemini、hermes
     monash remote serve          # 可选：自己托管远程 MCP（要自己的 HTTPS 地址），配对用 monash remote pair
     monash uninstall             # 从 Claude 和其他 AI 软件里移除（可选删除数据）
 
@@ -581,7 +581,7 @@ def cmd_config(args):
     print(f"{args.key} = {val}（Claude Desktop 要重启一下才会用上新设置）")
 
 
-CONNECT_TARGETS = ["claude", "claude-desktop", "claude-code", "codex", "cursor", "vscode", "windsurf", "gemini"]
+CONNECT_TARGETS = ["claude", "claude-desktop", "claude-code", "codex", "cursor", "vscode", "windsurf", "gemini", "hermes"]
 
 
 def cmd_connect(args):
@@ -1252,7 +1252,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--yes", action="store_true", help="不再确认")
     p = cmd(sub, "config", cmd_config, help="看/改设置")
     p.add_argument("key", nargs="?"); p.add_argument("value", nargs="?")
-    p = cmd(sub, "connect", cmd_connect, help="接进别的 AI 软件：Codex、Cursor、VS Code、Windsurf、Gemini CLI")
+    p = cmd(sub, "connect", cmd_connect, help="接进别的 AI 软件：Codex、Cursor、VS Code、Windsurf、Gemini CLI、Hermes")
     p.add_argument("client", nargs="?", choices=CONNECT_TARGETS, help="不写就列出所有软件和接入状态")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--print", action="store_true", help="只打印要加进配置文件的那段，不改文件")

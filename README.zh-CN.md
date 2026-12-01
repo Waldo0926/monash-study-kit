@@ -57,7 +57,7 @@ Moodle和Ed始终**只读**：不会交作业、做测验或在Ed发帖
 
 ## 需要什么
 
-- 支持本地 MCP 的 AI 软件：**Claude Desktop**（[下载](https://claude.ai/download)）和 **Claude Code** 会自动接好；**Codex**（含 ChatGPT 桌面版里的 Codex）、**Cursor**、**VS Code**、**Windsurf**、**Gemini CLI** 多运行一条命令就行（见[接入其他 AI 客户端](#接入其他-ai-客户端)）
+- 支持本地 MCP 的 AI 软件：**Claude Desktop**（[下载](https://claude.ai/download)）和 **Claude Code** 会自动接好；**Codex**（含 ChatGPT 桌面版里的 Codex）、**Cursor**、**VS Code**、**Windsurf**、**Gemini CLI**、**Hermes Agent** 多运行一条命令就行（见[接入其他 AI 客户端](#接入其他-ai-客户端)）
 - **Chrome、Edge 或 Brave** 其中一个（Windows 自带 Edge 就行），用来登录 Moodle
 - Monash 账号，Ed 是可选的：课不用 Ed 的话（商科、传媒等很多课都不用），只接 Moodle 也能用
 - 一台 Windows、macOS 或 Linux 电脑
@@ -138,7 +138,7 @@ monash setup
 4. **接进 AI 软件**：自动把 `monash` 加进 Claude Desktop 和 Claude Code
    - macOS 上会先帮你退出 Claude Desktop（开着的时候改配置会被它覆盖），改完再打开
    - Windows 上会请你先**完全退出** Claude Desktop：右下角托盘里的 Claude 图标 → 右键 → Quit
-   - 用的是 Codex、Cursor、VS Code、Windsurf 或 Gemini CLI？这一步提示没找到 Claude Desktop 的话，忽略就行，设置完再运行 `monash connect codex`（或 `cursor`、`vscode`、`windsurf`、`gemini`），然后重启那个软件
+   - 用的是 Codex、Cursor、VS Code、Windsurf、Gemini CLI 或 Hermes？这一步提示没找到 Claude Desktop 的话，忽略就行，设置完再运行 `monash connect codex`（或 `cursor`、`vscode`、`windsurf`、`gemini`、`hermes`），然后重启那个软件
 
 最后可以选择马上同步一次
 
@@ -505,7 +505,7 @@ MCP 是开放协议，`monash mcp` 是标准的本地（stdio）MCP 服务器，
 
 ```sh
 monash connect            # 列出所有客户端和接入状态
-monash connect cursor     # 或 codex、vscode、windsurf、gemini
+monash connect cursor     # 或 codex、vscode、windsurf、gemini、hermes
 ```
 
 它只在客户端的配置文件里加 `monash` 这一项，写程序的完整路径，其他内容原样保留，改之前先备份
@@ -538,6 +538,7 @@ monash connect cursor     # 或 codex、vscode、windsurf、gemini
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | 未测试 |
 | VS Code（Copilot） | 命令面板 → `MCP: Open User Configuration` | 未测试 |
 | Gemini CLI | `~/.gemini/settings.json` | 未测试 |
+| Hermes Agent | `~/.hermes/config.yaml`（设了 `HERMES_HOME` 就在那个文件夹里） | 未测试 |
 | ChatGPT、Claude 网页版 / 手机 App | `monash remote serve`，用免费的 Cloudflare 临时隧道、固定地址的 Cloudflare 隧道或者自己的服务器 | 作者的 ChatGPT Plus 加自己域名可用，见[远程模式](https://docs.secureview.tech/zh-cn/study-kit/remote/) |
 
 Codex（`~/.codex/config.toml`），或者直接运行 `codex mcp add monash -- /完整路径/monash mcp`：
@@ -557,6 +558,17 @@ Cursor（`~/.cursor/mcp.json`）、Windsurf（`~/.codeium/windsurf/mcp_config.js
   }
 }
 ```
+
+Hermes Agent（`~/.hermes/config.yaml`，YAML 格式），改完在 Hermes 里输入 `/reload-mcp`：
+
+```yaml
+mcp_servers:
+  monash:
+    command: "/完整路径/monash"
+    args: ["mcp"]
+```
+
+Hermes 也能用 Gemini 模型，填一个 Google AI Studio 的 API key 就行。Gemini 的电脑桌面版和网页版都不能运行本地工具，想用 Gemini 配 Study Kit，就用 Gemini CLI 或 Hermes
 
 VS Code（`mcp.json`，注意外层是 `servers` 不是 `mcpServers`）：
 
@@ -706,7 +718,7 @@ npx skills add Waldo0926/monash-study-kit
 | `monash ed export FIT2109 [--module "Week 3"] [--open]` | 整门课的 Ed 课件按周打包成 zip，存到“下载” |
 | `monash export FIT1043 [--sync] [--to 文件夹\|--no-ask] [--format pdf\|both\|md] [--dir] [--open]` | 导出一门课的课程资料（Moodle + Ed Lessons），附索引，写明没导出的内容和原因 |
 | `monash config` | 看/改设置（改完重启 AI 软件） |
-| `monash connect [客户端]` | 接进 Codex、Cursor、VS Code、Windsurf 或 Gemini CLI（见[接入其他 AI 客户端](#接入其他-ai-客户端)） |
+| `monash connect [客户端]` | 接进 Codex、Cursor、VS Code、Windsurf、Gemini CLI 或 Hermes Agent（见[接入其他 AI 客户端](#接入其他-ai-客户端)） |
 | `monash remote serve` / `pair` / `clients` / `revoke` | 可选：给 ChatGPT 和网页版 Claude 用的远程 MCP（[自己托管（进阶）](https://docs.secureview.tech/zh-cn/study-kit/remote/)） |
 | `monash gmail todo` / `sync` / `search` / `thread` | 可选：学校邮箱的邮件待办 / 同步 / 离线搜索 / 读对话（[设置](#可选gmail-与考勤)） |
 | `monash attendance login` / `status` / `sync` / `overview` / `codes` | 可选：考勤登录 / 状态 / 读门户 / 已保存的班次 / 找签到码 |
@@ -767,7 +779,7 @@ Windows 上一定要先从托盘**完全退出** Claude 再运行
 
 还不行的话看 Claude Desktop → Settings → Developer 里有没有报错
 
-Codex、Cursor、VS Code、Windsurf 或 Gemini CLI：运行 `monash connect` 看这个软件接上没有，没接上就 `monash connect <软件名>`，再重启软件
+Codex、Cursor、VS Code、Windsurf、Gemini CLI 或 Hermes：运行 `monash connect` 看这个软件接上没有，没接上就 `monash connect <软件名>`，再重启软件
 
 ### 登录窗口打不开 / 提示没找到浏览器
 
