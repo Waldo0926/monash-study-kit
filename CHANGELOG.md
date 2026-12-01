@@ -2,6 +2,11 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.19.0
+
+- `monash connect hermes` adds Study Kit to Hermes Agent by writing the `monash` entry under `mcp_servers` in `~/.hermes/config.yaml` (or `$HERMES_HOME/config.yaml`). Everything else in the file is kept and a backup is saved first. If the file uses a layout it can't safely edit, such as an inline `mcp_servers` map or tab indentation, nothing is changed and the lines to add are printed instead. `--print` and `--remove` work as for the other apps.
+- The README explains that the Gemini desktop and web apps can't start local tools, so Gemini users should use Gemini CLI or Hermes with a Gemini API key.
+
 ## 1.18.1
 
 - Default `ontrack_url` to Monash's OnTrack site (`https://ontrack.infotech.monash.edu`), so `monash ontrack login` works without passing `--url` (`--url`, `ONTRACK_BASE_URL` and `monash config ontrack_url` still override it).

@@ -1,9 +1,10 @@
-"""把 monash MCP 接进 Claude 以外的 AI 软件：Codex、Cursor、VS Code、Windsurf、Gemini CLI。
+"""把 monash MCP 接进 Claude 以外的 AI 软件：Codex、Cursor、VS Code、Windsurf、Gemini CLI、Hermes。
 
 都是本地 stdio MCP，只是每家配置文件的位置和格式不一样。原则：
 - 只改 monash 这一项，文件里别的内容原样保留，改之前备份。
 - 软件自己有 `xxx mcp add` 命令的（Codex），优先用它；没有或失败了再直接改文件。
 - 文件不是合法 JSON（比如带注释）就不动它，打印出要加的那段让用户自己贴。
+- Hermes 的配置是 YAML，没有 PyYAML 依赖，只按行处理 mcp_servers 下的 monash 这一项，看不懂的写法就不动。
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ class Client:
     key: str
     name: str
     path: Callable[[], Path]
-    fmt: str                 # "json"：mcpServers；"vscode"：servers + type；"toml"：Codex
+    fmt: str                 # "json"：mcpServers；"vscode"：servers + type；"toml"：Codex；"yaml"：Hermes
     after: str               # 接好以后要做什么才能用上
 
 
@@ -42,6 +43,10 @@ def _codex_home() -> Path:
     return Path(os.environ["CODEX_HOME"]) if os.environ.get("CODEX_HOME") else Path.home() / ".codex"
 
 
+def _hermes_home() -> Path:
+    return Path(os.environ["HERMES_HOME"]) if os.environ.get("HERMES_HOME") else Path.home() / ".hermes"
+
+
 CLIENTS: dict[str, Client] = {c.key: c for c in [
     Client("codex", "Codex", lambda: _codex_home() / "config.toml", "toml",
            "新开一个 Codex 会话，输入 /mcp 能看到 monash。"),
@@ -53,6 +58,8 @@ CLIENTS: dict[str, Client] = {c.key: c for c in [
            "重启 Windsurf，或在 Cascade 面板的 MCP 图标里点刷新。"),
     Client("gemini", "Gemini CLI", lambda: Path.home() / ".gemini" / "settings.json", "json",
            "重新打开 gemini，输入 /mcp 能看到 monash。"),
+    Client("hermes", "Hermes Agent", lambda: _hermes_home() / "config.yaml", "yaml",
+           "在 Hermes 里输入 /reload-mcp（或重新打开 hermes），再问它“你能做什么”，能看到 Moodle 和 Ed 的工具。"),
 ]}
 
 
@@ -65,6 +72,8 @@ def snippet(client: Client, command: list[str]) -> str:
     """要加进配置文件的那一段，给 --print 和改不了文件时用。"""
     if client.fmt == "toml":
         return _toml_table(command)
+    if client.fmt == "yaml":
+        return "mcp_servers:\n" + _yaml_entry(command, "  ")
     key = "servers" if client.fmt == "vscode" else "mcpServers"
     return json.dumps({key: {SERVER_NAME: entry(client.fmt, command)}}, ensure_ascii=False, indent=2)
 
@@ -168,6 +177,105 @@ def remove_toml(path: Path) -> bool:
     return found
 
 
+# ---------------------------------------------------------------- YAML（Hermes）
+# 只认块写法：顶格的 `mcp_servers:`，下面缩进的一项项。`mcp_servers: {}` 当成空的。
+# 其他行内写法、制表符缩进这类看不准的情况抛 ValueError，交给 connect() 打印要贴的那段。
+
+_YAML_TOP = re.compile(r"^mcp_servers\s*:\s*(\{\s*\})?\s*(#.*)?$")
+
+
+def _yaml_entry(command: list[str], indent: str) -> str:
+    q = lambda x: json.dumps(x, ensure_ascii=False)    # JSON 字符串也是合法的 YAML 双引号字符串
+    args = ", ".join(q(a) for a in command[1:])
+    return f"{indent}{SERVER_NAME}:\n{indent}  command: {q(command[0])}\n{indent}  args: [{args}]\n"
+
+
+def _yaml_blank(line: str) -> bool:
+    t = line.strip()
+    return not t or t.startswith("#")
+
+
+def _yaml_split(text: str) -> tuple[list[str], int | None, str]:
+    """找到顶格的 mcp_servers，返回 (所有行, 它的行号, 子项缩进)。没有这一项时行号是 None。"""
+    lines = text.splitlines(keepends=True)
+    if any(l[: len(l) - len(l.lstrip(" \t"))].count("\t") for l in lines):
+        raise ValueError("配置文件里用了制表符缩进")
+    top = None
+    for i, line in enumerate(lines):
+        if line.startswith("mcp_servers"):
+            if not _YAML_TOP.match(line.rstrip("\r\n")):
+                raise ValueError("mcp_servers 用的是行内写法，没法自动改")
+            top = i
+            break
+    indent = "  "
+    if top is not None:
+        for line in lines[top + 1:]:
+            if _yaml_blank(line):
+                continue
+            n = len(line) - len(line.lstrip(" "))
+            if n:
+                indent = " " * n
+            break
+    return lines, top, indent
+
+
+def _yaml_section_end(lines: list[str], top: int) -> int:
+    """mcp_servers 这一段到哪一行为止（下一个顶格的键）。"""
+    for j in range(top + 1, len(lines)):
+        if not _yaml_blank(lines[j]) and not lines[j].startswith((" ", "\t")):
+            return j
+    return len(lines)
+
+
+def _yaml_strip(lines: list[str], top: int, indent: str) -> tuple[list[str], bool]:
+    """去掉 mcp_servers 下面的 monash 这一项和它的子行。"""
+    end = _yaml_section_end(lines, top)
+    out, found, skipping = lines[: top + 1], False, False
+    head = re.compile(rf"^{re.escape(indent)}[\"']?{re.escape(SERVER_NAME)}[\"']?\s*:")
+    for line in lines[top + 1:end]:
+        if not _yaml_blank(line) and len(line) - len(line.lstrip(" ")) <= len(indent):
+            skipping = bool(head.match(line))
+            found = found or skipping
+        if not skipping:
+            out.append(line)
+    return out + lines[end:], found
+
+
+def write_yaml(path: Path, command: list[str]) -> Path | None:
+    raw = path.read_text(encoding="utf-8") if path.exists() else ""
+    lines, top, indent = _yaml_split(raw)
+    backup = _backup(path, raw) if path.exists() else None
+    if top is None:
+        rest = raw.rstrip("\n")
+        _atomic_write(path, (rest + "\n\n" if rest else "") + "mcp_servers:\n" + _yaml_entry(command, indent))
+        return backup
+    lines[top] = "mcp_servers:\n" if "{" in lines[top] else lines[top]
+    lines, _ = _yaml_strip(lines, top, indent)
+    if not lines[top].endswith("\n"):
+        lines[top] += "\n"
+    lines.insert(top + 1, _yaml_entry(command, indent))
+    _atomic_write(path, "".join(lines))
+    return backup
+
+
+def remove_yaml(path: Path) -> bool:
+    if not path.exists():
+        return False
+    try:
+        lines, top, indent = _yaml_split(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return False
+    if top is None:
+        return False
+    lines, found = _yaml_strip(lines, top, indent)
+    if found:
+        end = _yaml_section_end(lines, top)
+        if all(_yaml_blank(line) for line in lines[top + 1:end]):
+            lines[top] = "mcp_servers: {}\n"   # 空着写 null，有的程序会当成出错
+        _atomic_write(path, "".join(lines))
+    return found
+
+
 # ---------------------------------------------------------------- 对外
 
 def _codex_cli(command: list[str]) -> bool:
@@ -190,6 +298,8 @@ def connect(key: str, log=print) -> bool:
                 log(client.after)
                 return True
             backup = write_toml(path, command)
+        elif client.fmt == "yaml":
+            backup = write_yaml(path, command)
         else:
             backup = write_json(path, client.fmt, command)
     except (ValueError, OSError) as e:
@@ -211,6 +321,8 @@ def disconnect(key: str) -> bool:
             remove_toml(path)
             return True
         return remove_toml(path)
+    if client.fmt == "yaml":
+        return remove_yaml(path)
     return remove_json(path, client.fmt)
 
 
@@ -222,6 +334,12 @@ def is_connected(key: str) -> bool:
     text = path.read_text(encoding="utf-8", errors="replace")
     if client.fmt == "toml":
         return _strip_table(text)[1]
+    if client.fmt == "yaml":
+        try:
+            lines, top, indent = _yaml_split(text)
+        except ValueError:
+            return False
+        return top is not None and _yaml_strip(lines, top, indent)[1]
     try:
         cfg = json.loads(text or "{}")
     except ValueError:

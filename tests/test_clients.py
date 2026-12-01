@@ -86,3 +86,103 @@ def test_cli_print_does_not_write(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
         cli.main(["connect", "nope"])
     assert e.value.code == cli.EXIT_USAGE
+
+
+# ---------------------------------------------------------------- Hermes（YAML）
+
+HERMES_CMD = ["/opt/monash/bin/monash", "mcp"]
+
+
+def test_yaml_new_file(tmp_path):
+    p = tmp_path / ".hermes" / "config.yaml"
+    clients.write_yaml(p, HERMES_CMD)
+    text = p.read_text()
+    assert text == 'mcp_servers:\n  monash:\n    command: "/opt/monash/bin/monash"\n    args: ["mcp"]\n'
+    yaml = pytest.importorskip("yaml")
+    assert yaml.safe_load(text)["mcp_servers"]["monash"] == {"command": HERMES_CMD[0], "args": ["mcp"]}
+
+
+def test_yaml_appends_section_and_keeps_rest(tmp_path):
+    p = tmp_path / "config.yaml"
+    p.write_text("model:\n  default: gemini-3.7-flash\n  provider: gemini\n")
+    backup = clients.write_yaml(p, HERMES_CMD)
+    text = p.read_text()
+    assert text.startswith("model:\n  default: gemini-3.7-flash\n  provider: gemini\n\nmcp_servers:\n")
+    assert backup and backup.read_text().startswith("model:")
+
+
+def test_yaml_replaces_only_our_server(tmp_path):
+    p = tmp_path / "config.yaml"
+    p.write_text(
+        "model:\n  provider: gemini\n"
+        "mcp_servers:\n"
+        "    filesystem:\n"
+        "        command: \"npx\"\n"
+        "        args: [\"-y\", \"fs\"]\n"
+        "    monash:\n"
+        "        command: \"/old/monash\"\n"
+        "        args: [\"mcp\"]\n"
+        "        env:\n"
+        "            A: \"1\"\n"
+        "    github:\n"
+        "        url: \"https://example.com/mcp\"\n"
+        "terminal:\n  backend: local\n"
+    )
+    clients.write_yaml(p, HERMES_CMD)
+    text = p.read_text()
+    assert "/old/monash" not in text and text.count("monash:") == 1
+    assert '    monash:\n      command: "/opt/monash/bin/monash"' in text
+    for kept in ("filesystem:", "github:", "https://example.com/mcp", "terminal:\n  backend: local"):
+        assert kept in text
+    yaml = pytest.importorskip("yaml")
+    cfg = yaml.safe_load(text)
+    assert set(cfg["mcp_servers"]) == {"filesystem", "monash", "github"}
+    assert cfg["mcp_servers"]["monash"]["command"] == HERMES_CMD[0]
+    assert cfg["terminal"] == {"backend": "local"}
+
+
+def test_yaml_empty_flow_mapping(tmp_path):
+    p = tmp_path / "config.yaml"
+    p.write_text("mcp_servers: {}\nother: 1\n")
+    clients.write_yaml(p, HERMES_CMD)
+    yaml = pytest.importorskip("yaml")
+    cfg = yaml.safe_load(p.read_text())
+    assert cfg["other"] == 1 and list(cfg["mcp_servers"]) == ["monash"]
+
+
+def test_yaml_remove_and_detect(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    p = tmp_path / "config.yaml"
+    p.write_text("mcp_servers:\n  keep:\n    command: \"x\"\n")
+    assert not clients.is_connected("hermes")
+    clients.write_yaml(p, HERMES_CMD)
+    assert clients.is_connected("hermes")
+    assert clients.disconnect("hermes")
+    assert not clients.is_connected("hermes")
+    assert "keep:" in p.read_text() and "monash" not in p.read_text()
+    clients.write_yaml(p, HERMES_CMD)
+    p.write_text(p.read_text().replace('  keep:\n    command: "x"\n', ""))
+    assert clients.disconnect("hermes")
+    assert p.read_text().startswith("mcp_servers: {}\n")
+
+
+def test_yaml_inline_or_tabs_left_alone(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr(clients, "server_command", lambda: HERMES_CMD)
+    p = tmp_path / "config.yaml"
+    original = "mcp_servers: {fs: {command: npx}}\n"
+    p.write_text(original)
+    assert clients.connect("hermes") is False
+    assert p.read_text() == original
+    assert "mcp_servers:" in capsys.readouterr().out
+    p.write_text("mcp_servers:\n\tfs:\n\t\tcommand: npx\n")
+    with pytest.raises(ValueError):
+        clients.write_yaml(p, HERMES_CMD)
+
+
+def test_yaml_windows_path_round_trips(tmp_path):
+    p = tmp_path / "config.yaml"
+    cmd = [r"C:\Users\me\AppData\Roaming\uv\tools\monash\Scripts\monash.exe", "mcp"]
+    clients.write_yaml(p, cmd)
+    yaml = pytest.importorskip("yaml")
+    assert yaml.safe_load(p.read_text())["mcp_servers"]["monash"]["command"] == cmd[0]
