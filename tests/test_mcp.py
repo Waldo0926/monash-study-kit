@@ -182,3 +182,12 @@ def test_malformed_params_return_protocol_error(params):
 def test_malformed_tool_arguments_return_protocol_error(arguments):
     response = call("tools/call", {"name": "read_file", "arguments": arguments})
     assert response["error"]["code"] == -32602
+
+
+def test_initialize_falls_back_to_our_protocol_for_unknown_versions():
+    r = M.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                           "params": {"protocolVersion": "2099-01-01"}})["result"]
+    assert r["protocolVersion"] == M.PROTOCOL
+    r = M.handle({"jsonrpc": "2.0", "id": 2, "method": "initialize",
+                           "params": {"protocolVersion": "2025-03-26"}})["result"]
+    assert r["protocolVersion"] == "2025-03-26"

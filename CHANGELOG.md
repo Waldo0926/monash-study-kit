@@ -2,6 +2,15 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.19.1
+
+- `monash setup`, `monash connect` and `monash uninstall` can now read config files saved with a UTF-8 BOM. On Windows, Notepad and PowerShell 5 often save files this way, and setup used to stop at the last step with a JSON error.
+- If the Claude Desktop config is not valid JSON, setup no longer stops with an error. It leaves the file alone and prints the lines to add by hand, the same way the other apps already worked. `monash uninstall` also keeps going and tells you what to remove.
+- A config where `mcpServers` is `null` is treated as empty instead of crashing.
+- `monash connect hermes` no longer mistakes another top level key that starts with `mcp_servers` (for example `mcp_servers_disabled:`) for the `mcp_servers` section.
+- `monash todo`, `monash semester` and `study_todo` in Claude say Ed has not been synced yet until a full Ed sync has finished. Before, looking something up in Ed without a token created an empty database, and the to-do list then showed an empty Ed part with no warning.
+- The MCP server answers `initialize` with its own protocol version when the app asks for a version it doesn't know.
+
 ## 1.19.0
 
 - `monash connect hermes` adds Study Kit to Hermes Agent by writing the `monash` entry under `mcp_servers` in `~/.hermes/config.yaml` (or `$HERMES_HOME/config.yaml`). Everything else in the file is kept and a backup is saved first. If the file uses a layout it can't safely edit, such as an inline `mcp_servers` map or tab indentation, nothing is changed and the lines to add are printed instead. `--print` and `--remove` work as for the other apps.

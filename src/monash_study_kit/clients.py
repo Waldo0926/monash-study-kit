@@ -103,13 +103,17 @@ def write_json(path: Path, fmt: str, command: list[str]) -> Path | None:
     """加上（或更新）monash 这一项，其他内容原样保留。返回备份路径。文件不是合法 JSON 时抛 ValueError。"""
     cfg, backup = {}, None
     if path.exists():
-        raw = path.read_text(encoding="utf-8")
+        raw = path.read_text(encoding="utf-8-sig")
         cfg = json.loads(raw) if raw.strip() else {}
         if not isinstance(cfg, dict):
             raise ValueError(f"{path} 不是一个 JSON 对象")
         backup = _backup(path, raw)
     key = "servers" if fmt == "vscode" else "mcpServers"
-    cfg.setdefault(key, {})[SERVER_NAME] = entry(fmt, command)
+    if cfg.get(key) is None:
+        cfg[key] = {}
+    if not isinstance(cfg[key], dict):
+        raise ValueError(f"{path} 里的 {key} 不是一个对象")
+    cfg[key][SERVER_NAME] = entry(fmt, command)
     _atomic_write(path, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
     return backup
 
@@ -118,11 +122,11 @@ def remove_json(path: Path, fmt: str) -> bool:
     if not path.exists():
         return False
     try:
-        cfg = json.loads(path.read_text(encoding="utf-8") or "{}")
+        cfg = json.loads(path.read_text(encoding="utf-8-sig") or "{}")
     except ValueError:
         return False
     key = "servers" if fmt == "vscode" else "mcpServers"
-    if not isinstance(cfg, dict) or SERVER_NAME not in (cfg.get(key) or {}):
+    if not isinstance(cfg, dict) or not isinstance(cfg.get(key), dict) or SERVER_NAME not in cfg[key]:
         return False
     del cfg[key][SERVER_NAME]
     _atomic_write(path, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
@@ -160,7 +164,7 @@ def _strip_table(text: str) -> tuple[str, bool]:
 
 
 def write_toml(path: Path, command: list[str]) -> Path | None:
-    raw = path.read_text(encoding="utf-8") if path.exists() else ""
+    raw = path.read_text(encoding="utf-8-sig") if path.exists() else ""
     backup = _backup(path, raw) if path.exists() else None
     rest, _ = _strip_table(raw)
     rest = rest.rstrip("\n")
@@ -171,7 +175,7 @@ def write_toml(path: Path, command: list[str]) -> Path | None:
 def remove_toml(path: Path) -> bool:
     if not path.exists():
         return False
-    rest, found = _strip_table(path.read_text(encoding="utf-8"))
+    rest, found = _strip_table(path.read_text(encoding="utf-8-sig"))
     if found:
         _atomic_write(path, rest.rstrip("\n") + "\n" if rest.strip() else "")
     return found
@@ -202,7 +206,7 @@ def _yaml_split(text: str) -> tuple[list[str], int | None, str]:
         raise ValueError("配置文件里用了制表符缩进")
     top = None
     for i, line in enumerate(lines):
-        if line.startswith("mcp_servers"):
+        if re.match(r"mcp_servers\s*:", line):
             if not _YAML_TOP.match(line.rstrip("\r\n")):
                 raise ValueError("mcp_servers 用的是行内写法，没法自动改")
             top = i
@@ -242,7 +246,7 @@ def _yaml_strip(lines: list[str], top: int, indent: str) -> tuple[list[str], boo
 
 
 def write_yaml(path: Path, command: list[str]) -> Path | None:
-    raw = path.read_text(encoding="utf-8") if path.exists() else ""
+    raw = path.read_text(encoding="utf-8-sig") if path.exists() else ""
     lines, top, indent = _yaml_split(raw)
     backup = _backup(path, raw) if path.exists() else None
     if top is None:
@@ -262,7 +266,7 @@ def remove_yaml(path: Path) -> bool:
     if not path.exists():
         return False
     try:
-        lines, top, indent = _yaml_split(path.read_text(encoding="utf-8"))
+        lines, top, indent = _yaml_split(path.read_text(encoding="utf-8-sig"))
     except ValueError:
         return False
     if top is None:
@@ -331,7 +335,7 @@ def is_connected(key: str) -> bool:
     path = client.path()
     if not path.exists():
         return False
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
     if client.fmt == "toml":
         return _strip_table(text)[1]
     if client.fmt == "yaml":
@@ -345,4 +349,4 @@ def is_connected(key: str) -> bool:
     except ValueError:
         return False
     key_name = "servers" if client.fmt == "vscode" else "mcpServers"
-    return isinstance(cfg, dict) and SERVER_NAME in (cfg.get(key_name) or {})
+    return isinstance(cfg, dict) and isinstance(cfg.get(key_name), dict) and SERVER_NAME in cfg[key_name]

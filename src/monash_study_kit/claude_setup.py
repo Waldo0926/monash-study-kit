@@ -75,30 +75,46 @@ def quit_desktop(wait: int = 60) -> bool:
     return False
 
 
-def write_desktop_config(path: Path, command: list[str]) -> Path | None:
-    """加上（或更新）mcpServers.monash，其他内容原样保留。返回备份文件路径。"""
-    cfg, backup = {}, None
-    if path.exists():
-        raw = path.read_text(encoding="utf-8")
+def _read_config(path: Path) -> tuple[dict, str]:
+    """读 JSON 配置。utf-8-sig：Windows 上用记事本或 PowerShell 5 存过的文件开头会带 BOM。
+    不是合法 JSON、或者 mcpServers 不是对象时抛 ValueError，交给调用的地方提示用户。"""
+    raw = path.read_text(encoding="utf-8-sig")
+    try:
         cfg = json.loads(raw) if raw.strip() else {}
-        backup = path.with_name(path.name + f".bak-{time.strftime('%Y%m%d%H%M%S')}")
-        backup.write_text(raw, encoding="utf-8")
-    cfg.setdefault("mcpServers", {})[SERVER_NAME] = {"command": command[0], "args": command[1:]}
+    except ValueError as e:
+        raise ValueError(f"{path} 不是合法的 JSON（{e}）") from None
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("mcpServers", {}), dict):
+        raise ValueError(f"{path} 的格式和预期不一样（mcpServers 应该是一个对象）")
+    return cfg, raw
+
+
+def _write_config(path: Path, cfg: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
+
+
+def write_desktop_config(path: Path, command: list[str]) -> Path | None:
+    """加上（或更新）mcpServers.monash，其他内容原样保留。返回备份文件路径。"""
+    cfg, backup = {}, None
+    if path.exists():
+        cfg, raw = _read_config(path)
+        backup = path.with_name(path.name + f".bak-{time.strftime('%Y%m%d%H%M%S')}")
+        backup.write_text(raw, encoding="utf-8")
+    cfg.setdefault("mcpServers", {})[SERVER_NAME] = {"command": command[0], "args": command[1:]}
+    _write_config(path, cfg)
     return backup
 
 
 def remove_from_desktop_config(path: Path) -> bool:
     if not path.exists():
         return False
-    cfg = json.loads(path.read_text(encoding="utf-8") or "{}")
+    cfg, _ = _read_config(path)
     if SERVER_NAME not in cfg.get("mcpServers", {}):
         return False
     del cfg["mcpServers"][SERVER_NAME]
-    path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_config(path, cfg)
     return True
 
 
@@ -129,7 +145,14 @@ def install_desktop(ask=input, log=print) -> bool:
             else:
                 log("Claude 还在运行，先跳过。退出后再运行 monash setup claude")
                 return False
-    backup = write_desktop_config(path, server_command())
+    try:
+        backup = write_desktop_config(path, server_command())
+    except (ValueError, OSError) as e:
+        log(f"没能自动改 Claude Desktop 的配置：{e}")
+        log("请打开这个文件，把下面这段合并进 mcpServers（已有的内容别删），保存后重开 Claude Desktop：\n")
+        log(json.dumps({"mcpServers": {SERVER_NAME: {"command": server_command()[0], "args": server_command()[1:]}}},
+                       ensure_ascii=False, indent=2))
+        return False
     log(f"已把 monash 加进 Claude Desktop（{path}）" + (f"，原配置备份在 {backup.name}" if backup else ""))
     open_desktop()
     log("重新打开 Claude Desktop 后，在聊天输入框的“+ → Connectors”里能看到 monash。")

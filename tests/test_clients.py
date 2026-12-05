@@ -186,3 +186,20 @@ def test_yaml_windows_path_round_trips(tmp_path):
     clients.write_yaml(p, cmd)
     yaml = pytest.importorskip("yaml")
     assert yaml.safe_load(p.read_text())["mcp_servers"]["monash"]["command"] == cmd[0]
+
+
+def test_json_with_bom_and_null_servers(tmp_path):
+    p = tmp_path / "mcp.json"
+    p.write_bytes(b"\xef\xbb\xbf" + b'{"mcpServers": null, "theme": "dark"}')
+    clients.write_json(p, "json", ["monash", "mcp"])
+    data = json.loads(p.read_text(encoding="utf-8"))
+    assert data["theme"] == "dark" and data["mcpServers"]["monash"]["args"] == ["mcp"]
+
+
+def test_yaml_similar_top_key_is_not_mcp_servers(tmp_path):
+    p = tmp_path / "config.yaml"
+    p.write_text("mcp_servers_disabled: true\nmodel: x\n", encoding="utf-8")
+    clients.write_yaml(p, ["monash", "mcp"])
+    text = p.read_text(encoding="utf-8")
+    assert text.startswith("mcp_servers_disabled: true\nmodel: x\n")
+    assert "\nmcp_servers:\n  monash:\n" in text
