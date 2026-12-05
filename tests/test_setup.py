@@ -100,3 +100,25 @@ def test_setup_can_skip_ed(monkeypatch):
     cli._skip_ed()
     assert saved == {"use_ed": False}
     assert cli.build_parser().parse_args(["setup", "--no-ed"]).no_ed
+
+
+def test_desktop_config_with_bom_is_read(tmp_path):
+    # Windows 上用记事本或 PowerShell 5 保存过的配置开头带 BOM
+    cfg = tmp_path / "claude_desktop_config.json"
+    cfg.write_bytes(b"\xef\xbb\xbf" + json.dumps({"mcpServers": {"other": {"command": "x"}}}).encode())
+    claude_setup.write_desktop_config(cfg, ["monash", "mcp"])
+    data = json.loads(cfg.read_text(encoding="utf-8"))
+    assert set(data["mcpServers"]) == {"other", "monash"}
+    assert claude_setup.remove_from_desktop_config(cfg)
+
+
+def test_broken_desktop_config_prints_snippet_instead_of_crashing(tmp_path, monkeypatch):
+    cfg = tmp_path / "claude_desktop_config.json"
+    cfg.write_text('{"mcpServers": {,}', encoding="utf-8")
+    monkeypatch.setattr(claude_setup, "desktop_config_path", lambda: cfg)
+    monkeypatch.setattr(claude_setup, "desktop_running", lambda: False)
+    monkeypatch.setattr(claude_setup, "open_desktop", lambda: None)
+    logs = []
+    assert claude_setup.install_desktop(log=logs.append) is False
+    assert cfg.read_text(encoding="utf-8") == '{"mcpServers": {,}'
+    assert '"monash"' in "\n".join(logs)

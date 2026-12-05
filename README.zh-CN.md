@@ -873,6 +873,7 @@ Ed 令牌没有吊销接口，要到 Ed 的令牌页面手动删
 
 新的在前，每一处改动都在[更新日志](CHANGELOG.md)里，各功能怎么用写在上面对应的章节
 
+- **1.19**：`monash connect hermes` 把学习助手接进 [Hermes Agent](#接入其他-ai-客户端)；1.19.1 修好了 Windows 上 Claude Desktop 配置带 BOM 时设置会出错的问题
 - **1.18**：可选的纯 Python [OnTrack / Doubtfire](#可选ontrack--doubtfire) 整合（`monash ontrack`、MCP 工具及 `todo`/`semester` 缓存）
 - **1.17**：待办、lesson 进度和测验面板跟着 AI 软件的语言显示中文或英文
 - **1.16**：[选择下载哪些文件](#选择下载哪些文件)，可以设大小上限、整类不下，`monash skipped` 查看并补下跳过的文件

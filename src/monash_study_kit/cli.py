@@ -623,8 +623,11 @@ def cmd_uninstall(args):
         if claude_setup.desktop_running():
             print("先完全退出 Claude Desktop 再运行（开着改配置会被覆盖）")
             return 1
-        if claude_setup.remove_from_desktop_config(path):
-            print("已从 Claude Desktop 移除 monash")
+        try:
+            if claude_setup.remove_from_desktop_config(path):
+                print("已从 Claude Desktop 移除 monash")
+        except (ValueError, OSError) as e:
+            print(f"没能自动改 Claude Desktop 的配置，请手动删掉 mcpServers 里的 monash 一项：{e}")
     import shutil
     if shutil.which("claude"):
         subprocess.run(["claude", "mcp", "remove", "-s", "user", "monash"], capture_output=True)

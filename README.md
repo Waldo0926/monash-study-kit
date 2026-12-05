@@ -666,6 +666,7 @@ You probably deleted the token on Ed's token page. Create a new one there and ru
 
 Newest first. [CHANGELOG.md](CHANGELOG.md) has every change, and how to use each feature is in the sections above.
 
+- **1.19**: `monash connect hermes` adds Study Kit to [Hermes Agent](#other-ai-clients); 1.19.1 fixes setup on Windows when the Claude Desktop config was saved with a BOM
 - **1.18**: optional pure-Python [OnTrack / Doubtfire](#optional-ontrack--doubtfire) integration (`monash ontrack`, MCP tools, and `todo`/`semester` cache)
 - **1.17**: the to-do, lesson progress and quiz panels follow your AI app's language, English or Chinese
 - **1.16**: [choose what gets downloaded](#choose-what-gets-downloaded) with a size limit and kinds of files to leave out, plus `monash skipped` to see and get what was left out

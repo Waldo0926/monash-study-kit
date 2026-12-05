@@ -35,6 +35,8 @@ from .paths import HOME, LOG_FILE, ensure_private_dir, load_settings
 from .syncer import course_code, course_folder
 
 PROTOCOL = "2025-06-18"
+# 客户端要的版本在这里面就照它的回，不在（比如以后的新版本）就回我们自己的，让客户端决定还连不连
+SUPPORTED_PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"}
 MAX_TEXT = 20000
 MAX_OUT = 60000
 ED_CURSOR = "mcp"      # 和命令行的游标（cli）分开记
@@ -1083,7 +1085,8 @@ def handle(msg: dict) -> dict | None:
         return None  # 通知（notifications/initialized 等）不用回
     try:
         if method == "initialize":
-            result = {"protocolVersion": msg.get("params", {}).get("protocolVersion", PROTOCOL),
+            asked = msg.get("params", {}).get("protocolVersion")
+            result = {"protocolVersion": asked if asked in SUPPORTED_PROTOCOLS else PROTOCOL,
                       "capabilities": {"tools": {"listChanged": True}, "prompts": {}, "resources": {}},
                       "serverInfo": {"name": "monash", "version": __version__},
                       "instructions": ("只导课程资料模式：仅可列文件、读文件、搜课件、读取 Ed Lessons 和测验题、导出课件。"

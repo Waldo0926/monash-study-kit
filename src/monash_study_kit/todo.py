@@ -43,11 +43,23 @@ def _code(s: str | None) -> str:
 
 
 def _ed_conn() -> sqlite3.Connection | None:
+    """还没完整同步过 Ed 就返回 None。
+
+    只看 ed.db 在不在不够：没设令牌时查一下 Ed（命令行或 Claude 里）也会建出一个空库，
+    这时候待办里 Ed 部分全是空的，却不会再提醒“Ed 还没同步”，看起来像是真的没有新东西。
+    """
     db = ED_DB
     if not db.exists():
         return None
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
     con.row_factory = sqlite3.Row
+    try:
+        synced = con.execute("SELECT 1 FROM runs WHERE finished_at IS NOT NULL LIMIT 1").fetchone()
+    except sqlite3.OperationalError:
+        synced = None
+    if synced is None:
+        con.close()
+        return None
     return con
 
 
