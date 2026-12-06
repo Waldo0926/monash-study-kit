@@ -40,7 +40,7 @@ All Moodle and Ed tools are **read-only**: they never submit assignments, attemp
 
 Built for Monash Malaysia (times are handled as UTC+8); Australian campuses work too, see the [FAQ](#faq).
 
-The Moodle query commands in this project (overview, due, grades, alerts, forums and others) are based on [moodle-cli](https://github.com/bunizao/moodle-cli), and the optional OnTrack / Doubtfire support is based on [ontrack-cli](https://github.com/bunizao/ontrack-cli), both by [bunizao](https://github.com/bunizao). See [Acknowledgements](#acknowledgements).
+The Moodle query commands in this project (overview, due, grades, alerts, forums and others) are based on [moodle-cli](https://github.com/bunizao/moodle-cli), and the optional OnTrack / Doubtfire support is based on [ontrack-cli](https://github.com/bunizao/ontrack-cli), both by [bunizao](https://github.com/bunizao). The background Moodle keepalive (`monash keepalive`) follows moodle-cli's keepalive too. See [Acknowledgements](#acknowledgements).
 
 **New here?** [Install](#installation) · [First-time setup](#first-time-setup-monash-setup) · [Everyday use](#everyday-use) · [FAQ](#faq)
 
@@ -127,6 +127,7 @@ Follow the prompts. There are four steps:
    - On macOS it quits Claude Desktop first (Claude overwrites config edits made while it is running), then reopens it.
    - On Windows it asks you to **fully quit** Claude Desktop first: tray icon at the bottom right → right-click → Quit.
    - Using Codex, Cursor, VS Code, Windsurf, Gemini CLI or Hermes? If this step says Claude Desktop is not found, ignore it. After setup, run `monash connect codex` (or `cursor`, `vscode`, `windsurf`, `gemini`, `hermes`) and restart that app.
+   - On macOS and Windows it then asks whether to keep Moodle signed in in the background. Say yes unless you have a reason not to; see [Keep Moodle signed in](#keep-moodle-signed-in-when-the-ai-app-is-closed).
 
 At the end you can choose to sync right away. The first sync downloads all course files and takes a few minutes to around a quarter of an hour.
 
@@ -159,6 +160,22 @@ monash login
 ```
 
 While the login is expired, **deadlines still work** (they come from Moodle's calendar subscription link, which needs no login), and Ed features are unaffected.
+
+### Keep Moodle signed in when the AI app is closed
+
+Moodle logs you out after 4 hours with no activity. While your AI app is open, Study Kit renews the session every 20 minutes, but once you close the app nothing renews it. Turn on the background keepalive and your computer does it instead:
+
+```bash
+monash keepalive install
+```
+
+- **macOS**: adds a launchd job in `~/Library/LaunchAgents`. macOS may show a "Background Items Added" notice naming monash; that's this job.
+- **Windows**: adds a task called `monash-study-kit keepalive` to Task Scheduler. It runs on battery too and doesn't flash a window.
+- Every 20 minutes (`monash config keepalive_minutes`) it renews the session. If the session already expired, for example after a night with the laptop closed, it signs back in quietly with Study Kit's own browser profile. When Okta wants your password or MFA it stops and `monash doctor` tells you to run `monash login`. It never opens a window.
+- It doesn't run while the computer is asleep or off. After you wake or start the computer it runs once straight away.
+- `monash keepalive status` shows the last run, and `monash keepalive uninstall` removes it (`monash uninstall` does too).
+
+The Ed token doesn't expire, so Ed needs none of this.
 
 ### Choose what gets downloaded
 
@@ -443,7 +460,7 @@ If the file already lists other servers, add the `monash` entry rather than over
 **Notes**:
 
 - Login and unit selection are still done with `monash setup`. Without Claude installed, the last step reports "Claude Desktop not found"; just ignore it.
-- Background sync and Moodle session refresh only run while the client is open and the MCP server is running.
+- Background sync only runs while the client is open and the MCP server is running. Moodle session refresh too, unless you turn on [`monash keepalive install`](#keep-moodle-signed-in-when-the-ai-app-is-closed).
 - Tool descriptions are written with Claude in mind. Other models usually follow them fine, but this hasn't been verified.
 - If you'd rather not bother, the CLI works with no AI at all (see [Works without AI usage](#works-without-ai-usage)); you can paste the output of `monash todo` and friends into any AI.
 
@@ -562,6 +579,7 @@ You can also query directly in the terminal without any AI:
 | `monash attendance login` / `status` / `sync` / `overview` / `codes` | Optional attendance: log in / status / read the portal / saved classes / find check-in codes |
 | `monash attendance renew` / `maintain` | Try to bring back an expired attendance login with the browser profile already on this computer; stops when a password or MFA is needed |
 | `monash ontrack login` / `sync` / `courses` / `tasks` / `read` / `chats` | Optional OnTrack / Doubtfire: sign in / sync local cache / units / tasks / task sheet PDF as Markdown / unread tutor chats ([setup](#optional-ontrack--doubtfire)) |
+| `monash keepalive install` / `status` / `uninstall` | Keep Moodle signed in in the background while the AI app is closed (macOS, Windows) |
 | `monash update` | Update to the latest version |
 
 Add `--json` for JSON output (output is JSON automatically when piped; `--text` forces text). Every command has `--help`.
@@ -666,6 +684,7 @@ You probably deleted the token on Ed's token page. Create a new one there and ru
 
 Newest first. [CHANGELOG.md](CHANGELOG.md) has every change, and how to use each feature is in the sections above.
 
+- **1.20**: [`monash keepalive install`](#keep-moodle-signed-in-when-the-ai-app-is-closed) keeps Moodle signed in while the AI app is closed
 - **1.19**: `monash connect hermes` adds Study Kit to [Hermes Agent](#other-ai-clients); 1.19.1 fixes setup on Windows when the Claude Desktop config was saved with a BOM
 - **1.18**: optional pure-Python [OnTrack / Doubtfire](#optional-ontrack--doubtfire) integration (`monash ontrack`, MCP tools, and `todo`/`semester` cache)
 - **1.17**: the to-do, lesson progress and quiz panels follow your AI app's language, English or Chinese
@@ -750,7 +769,7 @@ Other open source projects for Monash students that this one relates to:
 
 | Project | What it does | How it relates | License |
 |---|---|---|---|
-| [bunizao/moodle-cli](https://github.com/bunizao/moodle-cli) | Moodle CLI for deadlines, grades and forums | The Moodle query commands here, and the way they work through the browser session, Moodle's AJAX API and page parsing, are based on it | MIT |
+| [bunizao/moodle-cli](https://github.com/bunizao/moodle-cli) | Moodle CLI for deadlines, grades and forums | The Moodle query commands here, and the way they work through the browser session, Moodle's AJAX API and page parsing, are based on it. `monash keepalive` follows its `moodle auth keepalive install`: a launchd job that renews the Moodle session on a timer. Study Kit adds a Windows Task Scheduler version and signs back in with its own browser profile after the session expires | MIT |
 | [bunizao/edstem-cli](https://github.com/bunizao/edstem-cli) | Ed CLI and MCP server that works at any school | Similar tool. The Ed part here comes from my own earlier Ed project | MIT |
 | [bunizao/ontrack-cli](https://github.com/bunizao/ontrack-cli) | OnTrack / Doubtfire CLI for units, tasks, task sheets, chats and submissions | The optional pure-Python OnTrack / Doubtfire integration here (`monash ontrack`, API client, session renewal and MCP tools) is based on it | MIT |
 

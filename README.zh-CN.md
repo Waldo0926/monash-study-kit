@@ -51,7 +51,7 @@ Moodle和Ed始终**只读**：不会交作业、做测验或在Ed发帖
 
 适合 Monash 马来西亚校区（时间按 UTC+8 处理）；澳洲校区也能用，见[常见问题](#常见问题)
 
-本项目 Moodle 的查询命令（overview、due、grades、alerts、论坛等）基于 [bunizao](https://github.com/bunizao) 的 [moodle-cli](https://github.com/bunizao/moodle-cli)，可选的 OnTrack / Doubtfire 支持基于 [ontrack-cli](https://github.com/bunizao/ontrack-cli)，见[致谢](#致谢)
+本项目 Moodle 的查询命令（overview、due、grades、alerts、论坛等）基于 [bunizao](https://github.com/bunizao) 的 [moodle-cli](https://github.com/bunizao/moodle-cli)，可选的 OnTrack / Doubtfire 支持基于 [ontrack-cli](https://github.com/bunizao/ontrack-cli)，后台保持 Moodle 登录（`monash keepalive`）也参考了 moodle-cli 的续期做法，见[致谢](#致谢)
 
 **第一次用？** [安装](#安装) · [第一次设置](#第一次设置monash-setup) · [平时怎么用](#平时怎么用) · [常见问题](#常见问题)
 
@@ -139,6 +139,7 @@ monash setup
    - macOS 上会先帮你退出 Claude Desktop（开着的时候改配置会被它覆盖），改完再打开
    - Windows 上会请你先**完全退出** Claude Desktop：右下角托盘里的 Claude 图标 → 右键 → Quit
    - 用的是 Codex、Cursor、VS Code、Windsurf、Gemini CLI 或 Hermes？这一步提示没找到 Claude Desktop 的话，忽略就行，设置完再运行 `monash connect codex`（或 `cursor`、`vscode`、`windsurf`、`gemini`、`hermes`），然后重启那个软件
+   - macOS 和 Windows 上接着会问要不要在后台保持 Moodle 登录，一般选是就行，见[AI 软件关着时也保持 Moodle 登录](#ai-软件关着时也保持-moodle-登录)
 
 最后可以选择马上同步一次
 
@@ -179,6 +180,22 @@ monash login
 ```
 
 登录过期期间，**截止日期照样能查**（用的是 Moodle 的日历订阅链接，不需要登录）；Ed 的功能完全不受影响
+
+### AI 软件关着时也保持 Moodle 登录
+
+Moodle 4 小时没动静就会退出登录。AI 软件开着的时候，学习助手每 20 分钟续一次期，但软件一关就没人续了。打开后台续期，就由电脑自己来续：
+
+```bash
+monash keepalive install
+```
+
+- **macOS**：在 `~/Library/LaunchAgents` 里加一个 launchd 任务，系统可能会提示“已添加后台项目”，名字是 monash，就是它
+- **Windows**：在任务计划程序里加一个叫 `monash-study-kit keepalive` 的任务，用电池时也会运行，不会弹黑窗口
+- 每 20 分钟续一次期（`monash config keepalive_minutes` 可以改）；已经过期了（比如笔记本合了一晚上）就用学习助手自己的浏览器配置在后台悄悄登回去，Okta 要密码或 MFA 时会停下，`monash doctor` 会提示你运行 `monash login`，不会自己弹窗
+- 电脑睡眠或关机时不会运行，醒来或开机后马上补跑一次
+- `monash keepalive status` 看上次运行的结果，`monash keepalive uninstall` 关掉（`monash uninstall` 也会一起删掉）
+
+Ed 的令牌不会过期，所以 Ed 不需要这些
 
 ### 选择下载哪些文件
 
@@ -281,7 +298,7 @@ AI 先用 `list_moodle_assignments` 找到作业，再用 `read_file` 读它的 
 
 区别是没人帮你总结，只列出原始信息
 
-另外，后台同步和 Moodle 续期是跟着 AI 软件跑的，因为软件开着时 MCP 服务器才在运行：就算额度用完也照常进行；软件关掉的话，查之前先 `monash sync`，Moodle 过期了 `monash login`
+另外，后台同步是跟着 AI 软件跑的，因为软件开着时 MCP 服务器才在运行：就算额度用完也照常进行；软件关掉的话，查之前先 `monash sync`；Moodle 续期也一样，除非打开了[后台续期](#ai-软件关着时也保持-moodle-登录)，过期了就 `monash login`
 
 ## 它由两部分组成
 
@@ -724,6 +741,7 @@ npx skills add Waldo0926/monash-study-kit
 | `monash attendance login` / `status` / `sync` / `overview` / `codes` | 可选：考勤登录 / 状态 / 读门户 / 已保存的班次 / 找签到码 |
 | `monash attendance renew` / `maintain` | 考勤登录过期时，用这台电脑上已有的浏览器登录状态试着恢复；要密码或 MFA 时会停下 |
 | `monash ontrack login` / `sync` / `courses` / `tasks` / `read` / `chats` | 可选：OnTrack / Doubtfire 登录 / 本地快照同步 / 课程 / 任务 / 任务书转 Markdown / 未读导师评论（[设置](#可选ontrack--doubtfire)） |
+| `monash keepalive install` / `status` / `uninstall` | AI 软件关着时也在后台保持 Moodle 登录（macOS、Windows） |
 | `monash update` | 更新到最新版 |
 
 加 `--json` 输出 JSON（输出被管道接走时自动是 JSON，`--text` 强制文本）
@@ -873,6 +891,7 @@ Ed 令牌没有吊销接口，要到 Ed 的令牌页面手动删
 
 新的在前，每一处改动都在[更新日志](CHANGELOG.md)里，各功能怎么用写在上面对应的章节
 
+- **1.20**：[`monash keepalive install`](#ai-软件关着时也保持-moodle-登录) 让 AI 软件关着时也保持 Moodle 登录
 - **1.19**：`monash connect hermes` 把学习助手接进 [Hermes Agent](#接入其他-ai-客户端)；1.19.1 修好了 Windows 上 Claude Desktop 配置带 BOM 时设置会出错的问题
 - **1.18**：可选的纯 Python [OnTrack / Doubtfire](#可选ontrack--doubtfire) 整合（`monash ontrack`、MCP 工具及 `todo`/`semester` 缓存）
 - **1.17**：待办、lesson 进度和测验面板跟着 AI 软件的语言显示中文或英文
@@ -968,7 +987,7 @@ CI 在 macOS、Windows、Ubuntu 上用 Python 3.10 和 3.13 跑测试，另外�
 
 | 项目 | 做什么 | 和本项目的关系 | 协议 |
 |---|---|---|---|
-| [bunizao/moodle-cli](https://github.com/bunizao/moodle-cli) | Moodle 命令行工具，查截止日期、成绩、论坛 | 本项目 Moodle 的查询命令和它们的实现方式（浏览器会话、AJAX 接口加网页解析）基于它 | MIT |
+| [bunizao/moodle-cli](https://github.com/bunizao/moodle-cli) | Moodle 命令行工具，查截止日期、成绩、论坛 | 本项目 Moodle 的查询命令和它们的实现方式（浏览器会话、AJAX 接口加网页解析）基于它；`monash keepalive` 参考了它的 `moodle auth keepalive install`，用 launchd 定时给 Moodle 会话续期，本项目另外加了 Windows 任务计划程序的版本，过期后用自己的浏览器配置登回去 | MIT |
 | [bunizao/edstem-cli](https://github.com/bunizao/edstem-cli) | Ed 命令行工具和 MCP，任何学校都能用 | 同类工具，本项目的 Ed 部分来自我之前自己做的 Ed 项目 | MIT |
 | [bunizao/ontrack-cli](https://github.com/bunizao/ontrack-cli) | OnTrack / Doubtfire 命令行工具，查课程、任务、任务书、评论和提交 | 本项目可选的纯 Python OnTrack / Doubtfire 集成（`monash ontrack`、接口客户端、会话续期和 MCP 工具）基于它实现 | MIT |
 

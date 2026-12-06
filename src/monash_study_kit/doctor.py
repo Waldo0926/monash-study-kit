@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 from . import __version__, claude_setup, edlib, jobs
 from .moodlelib import MoodleAuthError, MoodleClient, MoodleError, db_connect
-from .paths import DATA_DIR, DEFAULTS, FILES_DIR, HOME, LOG_FILE, SECRETS_DIR, load_settings
+from .paths import DATA_DIR, DEFAULTS, FILES_DIR, HOME, LOG_FILE, SECRETS_DIR, is_default_profile, load_settings
 
 OK, WARN, FAIL = "ok", "warn", "fail"
 MARK = {OK: "✓", WARN: "!", FAIL: "✗"}
@@ -82,6 +82,24 @@ def check_moodle() -> dict:
     except (MoodleError, urllib.error.URLError, OSError) as e:
         return _check("Moodle 登录", WARN, f"连不上 Moodle：{scrub(str(e))}", "检查网络，过一会儿再试")
     return _check("Moodle 登录", OK, f"已登录，会话还剩 {(left or 0) // 60} 分钟")
+
+
+def check_keepalive() -> dict | None:
+    from . import keepalive_service as K
+    if not K.supported() or not is_default_profile():
+        return None
+    st = K.status()
+    if not st["installed"]:
+        return _check("后台续期", WARN, "没开：AI 软件关着超过 4 小时 Moodle 会过期", "monash keepalive install")
+    age = K.minutes_since(st["last_run"])
+    if age is None:
+        return _check("后台续期", WARN, "已开，但还没运行过", "等几分钟再看；一直这样就运行 monash keepalive install 重装")
+    detail = f"已开，上次 {int(age)} 分钟前，结果 {st['last_result']}"
+    if st["last_result"] == "needs_login":
+        return _check("后台续期", WARN, detail, "Okta 要重新验证了，运行 monash login")
+    if age > 3 * int(st["minutes"]) + 30:
+        return _check("后台续期", WARN, detail + "（电脑刚睡醒的话正常）", "一直这样就运行 monash keepalive install 重装")
+    return _check("后台续期", OK, detail)
 
 
 def check_ed() -> dict:
@@ -273,14 +291,15 @@ def check_settings() -> dict:
     return _check("设置", OK, files + ("；改过的设置：" + json.dumps(changed, ensure_ascii=False) if changed else ""))
 
 
-CHECKS = [check_install, check_data_dir, check_browser, check_moodle, check_ed, check_courses, check_sync,
+CHECKS = [check_install, check_data_dir, check_browser, check_moodle, check_keepalive, check_ed, check_courses, check_sync,
           check_gmail, check_attendance, check_ontrack, check_claude_desktop, check_claude_code, check_mcp_log, check_settings]
 
 
 def run(skip: tuple = (), deep: bool = False) -> dict:
     results = []
     materials = load_settings().get("materials_only")
-    private = {"check_gmail", "check_attendance", "check_ontrack", "check_claude_desktop", "check_claude_code"}
+    private = {"check_gmail", "check_attendance", "check_ontrack", "check_claude_desktop", "check_claude_code",
+               "check_keepalive"}
     for fn in CHECKS:
         if fn.__name__ in skip or materials and fn.__name__ in private:
             continue

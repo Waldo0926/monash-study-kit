@@ -2,6 +2,14 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.20.0
+
+- New `monash keepalive install`: keeps Moodle signed in while no AI app is open. Before, the session was only renewed while Claude or another AI app was running, so it expired 4 hours after you closed the app. On macOS it adds a launchd job, on Windows a Task Scheduler task (runs on battery, no console window). Every 20 minutes it renews the session, and after a real expiry it signs back in quietly with Study Kit's own browser profile, the same way the AI app already did. When Okta needs MFA it stops and never opens a window.
+- `monash setup` asks whether to turn it on (macOS and Windows), and refreshes the job when it's already on. `monash uninstall` removes it.
+- `monash keepalive status` shows the last run, `monash keepalive run` renews once, `monash keepalive uninstall` removes the job.
+- `monash doctor` has a new background keepalive line.
+- The idea of a launchd keepalive job comes from [bunizao/moodle-cli](https://github.com/bunizao/moodle-cli) (MIT); credited in both READMEs and [ADR 0006](docs/adr/0006-system-keepalive-job.md).
+
 ## 1.19.1
 
 - `monash setup`, `monash connect` and `monash uninstall` can now read config files saved with a UTF-8 BOM. On Windows, Notepad and PowerShell 5 often save files this way, and setup used to stop at the last step with a JSON error.

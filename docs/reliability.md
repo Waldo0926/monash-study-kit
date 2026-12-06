@@ -56,9 +56,19 @@ MCP login tool. Disable automatic recovery with:
 monash config auto_relogin false
 ```
 
-Keepalive and recovery only run while an MCP server is running and the computer
-is awake. They cannot override the school's login/session policies. Materials-only
-mode skips both.
+Keepalive and recovery run while an MCP server is running and the computer is
+awake. `monash keepalive install` (1.20) adds the same keepalive and recovery as a
+system job, so they also run while no AI app is open: a launchd LaunchAgent on
+macOS (`StartInterval`, `RunAtLoad`) and a Task Scheduler task on Windows
+(`pythonw`, runs on battery, `StartWhenAvailable`, ten minute limit). Each run is
+one `monash keepalive run`: renew, or after a real expiry call the same
+`session_recovery.recover_now` with its lock and 15-minute cooldown. The result
+goes to `status.json` (`keepalive_service`) and a small log in the data folder.
+The idea of a launchd keepalive job comes from bunizao/moodle-cli (MIT).
+
+Neither path runs while the computer is asleep or off, and neither can override
+the school's login/session policies. Materials-only mode, named profiles and a
+`MONASH_KIT_HOME` override skip the system job.
 
 Directory exports now keep `.monash-export-manifest.json` and an advisory lock
 inside the course directory. On re-export, obsolete generated files are removed
