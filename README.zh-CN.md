@@ -783,9 +783,14 @@ monash update
 
 Windows 上它会告诉你先退出 Claude、再运行哪条命令（正在运行的程序没法被覆盖）；用 Codex、Cursor 等的话，更新前先把它们关掉
 
-有新版本时会提醒你：终端里运行命令后多一行提示，在 AI 里问待办时也会顺带说一句
+有新版本时会提醒你，还会附上这次更新了什么：
 
-每天最多查一次 GitHub，不带任何个人信息；不想要的话 `monash config update_check false`
+- 待办面板顶部有一条横幅，可以一键复制 `monash update`
+- AI 每天会提一次
+- 终端里运行命令后多一行提示
+- 打开了[后台续期](#ai-软件关着时也保持-moodle-登录)的话，每个新版本还会弹一次系统通知（Mac 上显示是“脚本编辑器”发的）
+
+每天最多查一次 PyPI 和 GitHub 上的一个公开文件（`notice.json`），不带任何个人信息；不想要的话 `monash config update_check false`
 
 ## 常见问题
 
@@ -891,6 +896,7 @@ Ed 令牌没有吊销接口，要到 Ed 的令牌页面手动删
 
 新的在前，每一处改动都在[更新日志](CHANGELOG.md)里，各功能怎么用写在上面对应的章节
 
+- **1.21**：新版本会附上更新说明，在待办面板、AI、终端和系统通知里都能看到
 - **1.20**：[`monash keepalive install`](#ai-软件关着时也保持-moodle-登录) 让 AI 软件关着时也保持 Moodle 登录
 - **1.19**：`monash connect hermes` 把学习助手接进 [Hermes Agent](#接入其他-ai-客户端)；1.19.1 修好了 Windows 上 Claude Desktop 配置带 BOM 时设置会出错的问题
 - **1.18**：可选的纯 Python [OnTrack / Doubtfire](#可选ontrack--doubtfire) 整合（`monash ontrack`、MCP 工具及 `todo`/`semester` 缓存）

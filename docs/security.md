@@ -197,12 +197,15 @@ Unscrubbed errors from crashed and network checks were gap G5 and are fixed.
 - `update_check.py:52-55`: a GET with one header, `User-Agent: monash-study-kit/<version>`. No cookie, no token, no body. At most 2 MB is read.
 - `update_check.py:58-66`: it asks PyPI first (`:23`). If that fails or gives a strange version, it reads `__init__.py` from `raw.githubusercontent.com` (`:24`).
 - `update_check.py:39-42` and `:72`: at most once a day. It is off with `MONASH_KIT_NO_UPDATE_CHECK`, `CI`, or `monash config update_check false`.
+- Since 1.21 the same daily check also reads `notice.json` from `raw.githubusercontent.com` (`NOTICE_URL`), with the same header. Only `version`, `zh`, `en` and `important` are kept; text is capped at 500 characters and control characters are removed (`clean_notice`). The note is shown only when its version equals the latest PyPI version. When it is passed to the AI it is labelled as a release note, not an instruction.
 - PyPI and GitHub still see the IP address and the version. That is all they get.
 
 **Tests.**
 - `tests/test_security.py::test_update_check_sends_only_a_versioned_user_agent`
 - `tests/test_update_check.py::test_fetch_prefers_pypi_and_falls_back_to_github`
 - `tests/test_update_check.py::test_disabled_by_env_or_setting`
+- `tests/test_update_check.py::test_notice_json_is_cleaned`
+- `tests/test_update_check.py::test_notes_only_show_for_the_released_version`
 
 ## 10. Supply chain and release
 

@@ -15,6 +15,7 @@ Moodle 空闲 4 小时就过期。这里把同一件事交给系统的定时任�
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -78,7 +79,79 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001
         _log(f"{now_iso()} error {type(e).__name__}")
         return 1
+    finally:
+        check_update()
     return 0
+
+
+# ---------------------------------------------------------------- 新版本的系统通知
+
+def check_update(send=None) -> bool:
+    """顺便查新版本（一天最多真查一次）；有还没通知过的新版本就弹一次系统通知。返回弹没弹。"""
+    from . import update_check
+    try:
+        if not update_check.enabled():
+            return False
+        update_check.refresh()
+        info = update_check.should_notify()
+        if not info:
+            return False
+        zh = system_lang() == "zh"
+        title = (f"Monash 学习助手：{'重要更新' if info['important'] else '有新版本'} {info['version']}" if zh
+                 else f"Monash Study Kit: {'important update' if info['important'] else 'new version'} {info['version']}")
+        notes = info["notes"].get("zh" if zh else "en") or next(iter(info["notes"].values()), "")
+        how = "在终端运行 monash update 更新" if zh else "Run monash update in a terminal to update"
+        body = f"{notes}\n{how}" if notes else how
+        return (send or notify)(title, body)
+    except Exception as e:  # noqa: BLE001  通知是锦上添花，出错只记一行
+        _log(f"{now_iso()} notify_error {type(e).__name__}")
+        return False
+
+
+def system_lang() -> str:
+    """系统界面语言是中文就返回 zh。launchd 和任务计划程序里没有 LANG，要直接问系统。"""
+    try:
+        if _platform() == "windows":
+            import ctypes
+            return "zh" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x04 else "en"
+        if _platform() == "mac":
+            r = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=5)
+            first = re.search(r'"?([A-Za-z-]+)"?', r.stdout.split("(", 1)[-1])
+            return "zh" if first and first.group(1).lower().startswith("zh") else "en"
+    except (OSError, AttributeError, subprocess.SubprocessError):
+        pass
+    import locale
+    lang = os.environ.get("LANG") or (locale.getlocale()[0] or "")
+    return "zh" if lang.lower().startswith("zh") or "chinese" in lang.lower() else "en"
+
+
+# JXA 从 argv 拿标题和正文，中文、引号都不用转义
+_MAC_SCRIPT = ("function run(argv){var a=Application.currentApplication();a.includeStandardAdditions=true;"
+               "a.displayNotification(argv[1],{withTitle:argv[0]})}")
+
+# Windows 通知用 PowerShell 的 AppID（不用另外注册），文字从环境变量读，避免拼进命令行
+_WIN_SCRIPT = (
+    "$ErrorActionPreference='Stop';"
+    "[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]|Out-Null;"
+    "[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]|Out-Null;"
+    "$t=[Security.SecurityElement]::Escape($env:MSK_TITLE);$b=[Security.SecurityElement]::Escape($env:MSK_BODY);"
+    "$x=New-Object Windows.Data.Xml.Dom.XmlDocument;"
+    "$x.LoadXml(\"<toast><visual><binding template='ToastGeneric'><text>$t</text><text>$b</text></binding></visual></toast>\");"
+    "$id='{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';"
+    "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show("
+    "[Windows.UI.Notifications.ToastNotification]::new($x))")
+
+
+def notify(title: str, body: str, run=subprocess.run) -> bool:
+    if _platform() == "mac":
+        r = run(["osascript", "-l", "JavaScript", "-e", _MAC_SCRIPT, title, body], capture_output=True, timeout=15)
+    elif _platform() == "windows":
+        r = run(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", _WIN_SCRIPT],
+                capture_output=True, timeout=30, env={**os.environ, "MSK_TITLE": title, "MSK_BODY": body},
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    else:
+        return False
+    return r.returncode == 0
 
 
 # ---------------------------------------------------------------- 装到系统里

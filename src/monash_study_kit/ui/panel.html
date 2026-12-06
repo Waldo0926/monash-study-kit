@@ -62,6 +62,12 @@
   .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
   .empty { padding: 8px 0; color: var(--fg2); }
   .note { font-size: 12px; color: var(--warn); margin-bottom: 6px; }
+  .update { border-color: var(--accent); margin-bottom: 10px; }
+  .update.important { border-color: var(--danger); }
+  .update b { color: var(--accent); }
+  .update.important b { color: var(--danger); }
+  .update .notes { white-space: pre-wrap; margin: 4px 0 6px; }
+  .update code { font: 12px ui-monospace, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; user-select: all; }
 </style>
 </head>
 <body>
@@ -96,6 +102,9 @@
       picked: (x) => `   我选：${x}`,
       askMark: (c, l, body) => `这是我做 ${c} “${l}” 测验的答案。Ed 不公开标准答案，请用 get_ed_lessons 读这节正文，逐题判断对错并简短解释，最后告诉我该回去看哪几部分：\n\n${body}`,
       dateLocale: "zh-CN",
+      updTitle: (v, cur, imp) => `${imp ? "重要更新" : "有新版本"} ${v}（现在是 ${cur}）`,
+      updHow: "在终端运行", updAfter: "，然后重启 AI 软件", copy: "复制", copied: "已复制", howTo: "怎么更新？",
+      askUpdate: (v) => `学习助手有新版本 ${v}，先问我用的是 Mac 还是 Windows，再一步步告诉我怎么更新`,
     },
     en: {
       error: "Something went wrong", nothing: "Nothing to show", unknown: "Unknown view",
@@ -117,6 +126,9 @@
       picked: (x) => `   My answer: ${x}`,
       askMark: (c, l, body) => `Here are my answers to the "${l}" quiz in ${c}. Ed doesn't publish the answers, so use get_ed_lessons to read this lesson, mark each question with a short explanation, and tell me which parts to go back to:\n\n${body}`,
       dateLocale: "en-AU",
+      updTitle: (v, cur, imp) => `${imp ? "Important update" : "New version"} ${v} (you have ${cur})`,
+      updHow: "Run in a terminal:", updAfter: ", then restart your AI app", copy: "Copy", copied: "Copied", howTo: "How do I update?",
+      askUpdate: (v) => `Study Kit has a new version ${v}. Walk me through updating it step by step (ask which computer I use first).`,
     },
   };
   const T = () => TEXT[LANG];
@@ -218,9 +230,25 @@
     return items && items.length ? [el("h3", {}, T().count(title, items.length)), ...items.map(row)] : [];
   }
 
+  // 有新版本：顶部横幅，作者写的更新说明跟着面板语言，下面是更新命令和复制按钮
+  function updateBanner(u) {
+    if (!u || !u.version) return null;
+    const notes = (u.notes || {})[LANG] || (u.notes || {}).zh || (u.notes || {}).en;
+    const copyBtn = btn(T().copy, () => {
+      const done = () => { copyBtn.textContent = T().copied; };
+      try { navigator.clipboard.writeText(u.command).then(done, () => {}); } catch (e) { /* 宿主不给剪贴板就让用户自己选中 */ }
+    });
+    return el("div", { class: "card update" + (u.important ? " important" : "") },
+      el("b", {}, "↑ " + T().updTitle(u.version, u.current, u.important)),
+      notes ? el("div", { class: "notes" }, notes) : null,
+      el("div", { class: "row" },
+        el("span", { class: "grow muted" }, T().updHow, " ", el("code", {}, u.command), T().updAfter),
+        acts(copyBtn, btn(T().howTo, () => say(T().askUpdate(u.version))))));
+  }
+
   function renderTodo(v) {
     const kind = T().kind;
-    const out = [el("h2", {}, T().next(v.days))];
+    const out = [updateBanner(v.update), el("h2", {}, T().next(v.days))].filter(Boolean);
     (v.notes || []).forEach((n) => out.push(el("div", { class: "note" }, "⚠ " + n)));
     out.push(...section(T().due, v.due, (d) => {
       const [txt, cls] = left(d.due);

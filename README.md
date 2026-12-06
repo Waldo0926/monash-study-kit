@@ -616,8 +616,14 @@ monash update
 
 Restart your AI app afterwards. On Windows it tells you to quit Claude first and which command to run next (a running program can't be overwritten); close Codex, Cursor or whichever app you use before updating.
 
-You'll be told when a new version is out: an extra line after terminal commands, and a short mention when you ask your AI for your to-dos. It checks GitHub at most once a day
-and sends no personal information; to turn it off: `monash config update_check false`.
+You'll be told when a new version is out, together with a short note on what changed:
+
+- a banner at the top of the to-do panel, with a button to copy `monash update`
+- your AI mentions it once a day
+- an extra line after terminal commands
+- a system notification once per version, if the [background keepalive](#keep-moodle-signed-in-when-the-ai-app-is-closed) is on (on a Mac it comes from Script Editor)
+
+It checks PyPI and one public file on GitHub (`notice.json`) at most once a day and sends no personal information. To turn it off: `monash config update_check false`.
 
 ## FAQ
 
@@ -684,6 +690,7 @@ You probably deleted the token on Ed's token page. Create a new one there and ru
 
 Newest first. [CHANGELOG.md](CHANGELOG.md) has every change, and how to use each feature is in the sections above.
 
+- **1.21**: new versions come with a short note on what changed, shown in the to-do panel, by your AI, in the terminal and as a system notification
 - **1.20**: [`monash keepalive install`](#keep-moodle-signed-in-when-the-ai-app-is-closed) keeps Moodle signed in while the AI app is closed
 - **1.19**: `monash connect hermes` adds Study Kit to [Hermes Agent](#other-ai-clients); 1.19.1 fixes setup on Windows when the Claude Desktop config was saved with a BOM
 - **1.18**: optional pure-Python [OnTrack / Doubtfire](#optional-ontrack--doubtfire) integration (`monash ontrack`, MCP tools, and `todo`/`semester` cache)

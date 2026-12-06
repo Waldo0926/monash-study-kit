@@ -5,6 +5,7 @@ Releases go to [PyPI](https://pypi.org/project/monash-study-kit/) and GitHub Rel
 ## Every release
 
 1. In the PR, bump `__version__` in `src/monash_study_kit/__init__.py` and add a `## <version>` section to `CHANGELOG.md`. CI checks the bump and, on every OS, builds the wheel and runs it from a clean venv.
+   If classmates should see a note about this version, also update `notice.json` in the repo root: `version`, a short `zh` and `en` (500 characters at most each) and `important` (`true` makes the banner red and says "important update"). Users only see the note once that exact version is on PyPI, so it's safe to merge before tagging. Without a new note they still get a plain "new version" notice.
 2. Merge the PR into `main`.
 3. Tag the merge commit and push the tag:
 

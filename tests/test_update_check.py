@@ -61,7 +61,9 @@ def test_notice_reaches_study_todo_and_status(tmp_path, monkeypatch):
     init = M.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})["result"]
     assert "99.0.0" in init["instructions"]
     r = M.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "study_todo"}})["result"]
-    assert any("99.0.0" in n for n in json.loads(r["content"][0]["text"])["notes"])
+    update = json.loads(r["content"][0]["text"])["update"]
+    assert update["version"] == "99.0.0" and update["command"] == "monash update"
+    assert r["_meta"]["monash/view"]["update"]["version"] == "99.0.0"      # 面板顶部的横幅
 
 
 def test_fetch_prefers_pypi_and_falls_back_to_github(monkeypatch):
@@ -111,3 +113,92 @@ def test_update_survives_the_tool_environment_being_replaced(monkeypatch):
     monkeypatch.setattr(cli.subprocess, "run", fake_run)
     assert cli.cmd_update(None) == 0
     assert cleared == [True]
+
+
+def _cache(tmp_path, **extra):
+    (tmp_path / "update-check.json").write_text(json.dumps({"checked_at": time.time(), "latest": "99.0.0", **extra}),
+                                                encoding="utf-8")
+
+
+def test_notice_json_is_cleaned():
+    assert U.clean_notice({"version": "not a version", "zh": "x"}) is None
+    assert U.clean_notice(["1.0.0"]) is None
+    n = U.clean_notice({"version": "2.0.0", "zh": "修好了\x07登录" + "很" * 600, "en": "  ", "important": "yes",
+                        "extra": "ignored"})
+    assert n["important"] is False and "en" not in n and "extra" not in n
+    assert "\x07" not in n["zh"] and len(n["zh"]) == U.NOTE_LIMIT and n["zh"].endswith("…")
+
+
+def test_notes_only_show_for_the_released_version(tmp_path, monkeypatch):
+    _on(tmp_path, monkeypatch)
+    _cache(tmp_path, notice={"version": "99.0.0", "zh": "加了后台续期", "en": "Background keepalive", "important": True})
+    i = U.info()
+    assert i["notes"] == {"zh": "加了后台续期", "en": "Background keepalive"} and i["important"]
+    assert "加了后台续期" in U.notice() and "重要更新" in U.notice()
+    # 说明写的是还没发到 PyPI 的版本：只提示有新版本，不显示说明
+    _cache(tmp_path, notice={"version": "99.1.0", "zh": "还没发布"})
+    assert U.info()["notes"] == {} and "还没发布" not in U.notice()
+
+
+def test_refresh_reads_notice_and_keeps_old_one_when_offline(tmp_path, monkeypatch):
+    _on(tmp_path, monkeypatch)
+    monkeypatch.setattr(U, "fetch_latest", lambda timeout=5: "99.0.0")
+    pages = {U.NOTICE_URL: json.dumps({"version": "99.0.0", "en": "Hello"}).encode()}
+    monkeypatch.setattr(U, "_get", lambda url, timeout: pages[url])
+    assert U.refresh(force=True)["notice"]["en"] == "Hello"
+    pages[U.NOTICE_URL] = b"<html>404</html>"
+    assert U.refresh(force=True)["notice"]["en"] == "Hello"
+
+
+def test_ai_is_told_once_a_day(tmp_path, monkeypatch):
+    from monash_study_kit import mcp_server as M
+    _on(tmp_path, monkeypatch)
+    _cache(tmp_path, notice={"version": "99.0.0", "zh": "加了后台续期"})
+    texts = []
+    for i in range(2):
+        r = M.handle({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": "get_monash_status"}})
+        texts.append([c["text"] for c in r["result"]["content"]])
+    assert len(texts[0]) == 2 and "加了后台续期" in texts[0][1] and "monash update" in texts[0][1]
+    assert len(texts[1]) == 1
+    assert U.read_cache()["notice"]["zh"] == "加了后台续期"       # 记“已经说过”不会弄丢说明
+
+
+def test_system_notification_once_per_version(tmp_path, monkeypatch):
+    from monash_study_kit import keepalive_service as K
+    _on(tmp_path, monkeypatch)
+    monkeypatch.setattr(K, "LOG_FILE", tmp_path / "keepalive.log")
+    monkeypatch.setattr(K, "system_lang", lambda: "zh")
+    _cache(tmp_path, notice={"version": "99.0.0", "zh": "加了后台续期", "en": "Keepalive"})
+    sent = []
+    send = lambda title, body: sent.append((title, body)) or True  # noqa: E731
+    assert K.check_update(send) is True and K.check_update(send) is False
+    assert sent == [("Monash 学习助手：有新版本 99.0.0", "加了后台续期\n在终端运行 monash update 更新")]
+    monkeypatch.setattr(U, "load_settings", lambda: {"update_check": False})
+    _cache(tmp_path, latest="99.0.1")
+    assert K.check_update(send) is False and len(sent) == 1
+
+
+def test_notification_commands_pass_text_safely(monkeypatch):
+    from monash_study_kit import keepalive_service as K
+    calls = []
+    def run(args, **kw):
+        calls.append((args, kw))
+        return type("R", (), {"returncode": 0})()
+    monkeypatch.setattr(K, "_platform", lambda: "mac")
+    assert K.notify('标题 "x"', "正文'; rm -rf ~", run=run)
+    assert calls[-1][0][-2:] == ['标题 "x"', "正文'; rm -rf ~"]          # 通过 argv 传，不拼进脚本
+    monkeypatch.setattr(K, "_platform", lambda: "windows")
+    assert K.notify("t", "b<&>", run=run)
+    assert calls[-1][1]["env"]["MSK_BODY"] == "b<&>" and "b<&>" not in " ".join(calls[-1][0])
+    monkeypatch.setattr(K, "_platform", lambda: "other")
+    assert K.notify("t", "b", run=run) is False
+
+
+def test_repo_notice_json_is_valid():
+    from pathlib import Path
+    path = Path(U.__file__).resolve().parents[2] / "notice.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    n = U.clean_notice(data)
+    assert n and set(data) <= {"version", "zh", "en", "important"}
+    assert not U.is_newer(n["version"])                     # 不能写还没发的版本号
+    assert n.get("zh") and n.get("en") and len(data["zh"]) <= U.NOTE_LIMIT and len(data["en"]) <= U.NOTE_LIMIT
