@@ -1,0 +1,6 @@
+{
+  "version": "1.21.0",
+  "important": false,
+  "zh": "新增后台续期，AI 软件关着时 Moodle 也不会掉线，更新后运行 monash keepalive install 打开；以后有新版本，待办面板顶部会显示更新了什么",
+  "en": "New background keepalive keeps Moodle signed in while your AI app is closed. After updating, run monash keepalive install to turn it on. From now on the to-do panel shows what's new at the top when there's an update."
+}

@@ -638,6 +638,7 @@ def cmd_keepalive(args):
     from . import keepalive_service as K
     if args.kcmd == "run":
         r = K.run_once(log=print if sys.stdout and sys.stdout.isatty() else None)
+        K.check_update()
         return EXIT_OK if r["result"] in ("renewed", "relogged", "skipped", "busy") else 1
     if args.kcmd == "install":
         r = K.install(args.minutes)

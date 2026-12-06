@@ -2,6 +2,15 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.21.0
+
+- New version notices now say what changed. The author writes a short note in `notice.json` in the repo root (Chinese and English, optional "important" flag), and the daily update check reads it along with PyPI. The note only shows once that exact version is on PyPI.
+- The to-do panel shows a banner at the top when there's a new version, with the note in the panel's language, the `monash update` command, a copy button and a "how do I update?" button.
+- Your AI is told once a day, with the note, and asked to mention it at the end of its answer. Before, the notice was only in the server instructions and the to-do notes, so it was easy to miss.
+- The terminal notice includes the note.
+- If the background keepalive is on, it also checks for updates (at most once a day) and shows a system notification once per new version (macOS Notification Center, Windows toast).
+- `get_monash_status` returns the same update info.
+
 ## 1.20.0
 
 - New `monash keepalive install`: keeps Moodle signed in while no AI app is open. Before, the session was only renewed while Claude or another AI app was running, so it expired 4 hours after you closed the app. On macOS it adds a launchd job, on Windows a Task Scheduler task (runs on battery, no console window). Every 20 minutes it renews the session, and after a real expiry it signs back in quietly with Study Kit's own browser profile, the same way the AI app already did. When Okta needs MFA it stops and never opens a window.

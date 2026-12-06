@@ -398,7 +398,7 @@ def t_status(args):
     return {"moodle": moodle, "ed": ed, "last_sync": st.get("last_sync"), "sync_errors": st.get("errors"),
             "sync_state": st.get("sync_state"), "last_complete_sync": st.get("last_complete_sync"),
             "session_recovery": st.get("session"),
-            "update_available": update_check.available(),
+            "update_available": update_check.available(), "update": update_check.info(),
             "syncing": bool(_sync_thread and _sync_thread.is_alive()),
             "login_window": {"running": _login["running"], "last_error": _login["error"]},
             "files_dir": str(FILES_DIR), "version": __version__}
@@ -472,8 +472,8 @@ def t_todo(args):
         courses = []
     from . import update_check
     out = todo.build(c, courses, int(args.get("days", 7)))
-    if (msg := update_check.notice()):
-        out["notes"].append(msg)
+    if (update := update_check.info()):
+        out["update"] = update      # 面板顶部显示成横幅，带上作者写的更新说明
     return out
 
 
@@ -1053,6 +1053,12 @@ def call_tool(name: str, arguments: dict) -> dict:
                 result["_meta"] = {widgets.VIEW_KEY: view}
         except Exception:  # presentation is optional; preserve the successful text result
             log("Study panel unavailable; returning the original text result")
+        try:
+            from . import update_check
+            if (msg := update_check.ai_notice()):
+                result["content"].append({"type": "text", "text": msg})
+        except Exception:  # noqa: BLE001  更新提示可有可无，不能影响工具结果
+            pass
         return result
     except MoodleAuthError as e:
         hint = "截止日期还能先用 list_moodle_due 查（走日历订阅链接，不需要登录）。" \
