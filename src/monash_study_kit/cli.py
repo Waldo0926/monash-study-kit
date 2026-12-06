@@ -24,6 +24,7 @@
     monash library --open        # 在浏览器里翻已同步的课件（只在本机）
     monash config                # 看/改设置
     monash update                # 更新到最新版
+    monash keepalive install     # AI 软件关着时也在后台保持 Moodle 登录（macOS、Windows）
     monash connect cursor        # 接进别的 AI 软件：codex、cursor、vscode、windsurf、gemini、hermes
     monash remote serve          # 可选：自己托管远程 MCP（要自己的 HTTPS 地址），配对用 monash remote pair
     monash uninstall             # 从 Claude 和其他 AI 软件里移除（可选删除数据）
@@ -224,11 +225,28 @@ def cmd_setup(args):
     print("\n== 4/4 接进 Claude ==")
     claude_setup.install_code()
     claude_setup.install_desktop()
+    _offer_keepalive()
     print()
     if _yes("现在先同步一次吗？（第一次要几分钟；不同步的话，Claude 开着时也会在后台自己同步）"):
         cmd_sync(argparse.Namespace(dry_run=False, courses=[]))
     print("\n完成！在 Claude 里问问看：“这周我有什么要交的？”")
     return 0
+
+
+def _offer_keepalive() -> None:
+    from . import keepalive_service as K
+    if not K.supported() or K._refuse():
+        return
+    try:
+        if K.installed():
+            K.install()     # 更新成当前的程序路径（重装过的话路径可能变了）
+            return
+        print()
+        if _yes("AI 软件关着时也在后台保持 Moodle 登录吗？（每 20 分钟续一次期，电脑开着就不会掉线）", default=True):
+            r = K.install()
+            print(f"✓ 已打开后台续期（{r['where']}）")
+    except (OSError, ValueError) as e:
+        print(f"后台续期没装上：{e}（以后可以运行 monash keepalive install）")
 
 
 def cmd_status(args):
@@ -616,6 +634,34 @@ def cmd_connect(args):
     return 0 if clients.connect(args.client) else 1
 
 
+def cmd_keepalive(args):
+    from . import keepalive_service as K
+    if args.kcmd == "run":
+        r = K.run_once(log=print if sys.stdout and sys.stdout.isatty() else None)
+        return EXIT_OK if r["result"] in ("renewed", "relogged", "skipped", "busy") else 1
+    if args.kcmd == "install":
+        r = K.install(args.minutes)
+        print(f"已打开后台续期：每 {r['minutes']} 分钟给 Moodle 续一次期，AI 软件关着也会续")
+        print(f"位置：{r['where']}")
+        print("电脑睡眠时不会运行，醒来后会补一次；关掉：monash keepalive uninstall")
+        return EXIT_OK
+    if args.kcmd == "uninstall":
+        print("已关掉后台续期" if K.uninstall() else "本来就没开后台续期")
+        return EXIT_OK
+    st = K.status()
+    if want_json(args):
+        return emit_json(st)
+    if not st["supported"]:
+        print("这个系统还不能自动装后台续期（只支持 macOS 和 Windows）")
+    elif not st["installed"]:
+        print("后台续期：没开。AI 软件关着超过 4 小时 Moodle 会过期 → monash keepalive install")
+    else:
+        print(f"后台续期：已开，每 {st['minutes']} 分钟一次")
+    if st["last_run"]:
+        print(f"上次运行：{local_time(st['last_run'], '%m-%d %H:%M')}，结果 {st['last_result']}")
+    return EXIT_OK
+
+
 def cmd_uninstall(args):
     from . import claude_setup, clients
     path = claude_setup.desktop_config_path()
@@ -638,6 +684,12 @@ def cmd_uninstall(args):
                 print(f"已从 {c.name} 移除 monash")
         except OSError:
             pass
+    from . import keepalive_service
+    try:
+        if keepalive_service.uninstall():
+            print("已关掉后台续期")
+    except OSError:
+        pass
     if _yes(f"要删除所有数据吗（课件、登录状态、登录窗口的配置）？{HOME}", default=False):
         from .paths import SECRETS_DIR
         if not delete_all_data(HOME, SECRETS_DIR):
@@ -1261,6 +1313,13 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--print", action="store_true", help="只打印要加进配置文件的那段，不改文件")
     g.add_argument("--remove", action="store_true", help="从这个软件里移除 monash")
     cmd(sub, "uninstall", cmd_uninstall, help="从 Claude 和其他 AI 软件移除，可选删除数据")
+    k = sub.add_parser("keepalive", help="后台续期：AI 软件关着时也保持 Moodle 登录（macOS、Windows）")
+    k = k.add_subparsers(dest="kcmd", required=True)
+    p = cmd(k, "install", cmd_keepalive, help="装进系统定时任务（launchd / 任务计划程序）")
+    p.add_argument("--minutes", type=int, help="多久续一次，默认用 keepalive_minutes（20）")
+    cmd(k, "uninstall", cmd_keepalive, help="从系统定时任务里删掉")
+    cmd(k, "status", cmd_keepalive, json_flag=True, help="开没开、上次运行的结果")
+    cmd(k, "run", cmd_keepalive, help="马上续期一次（定时任务调用的就是它）")
     cmd(sub, "update", cmd_update, help="更新到最新版")
     cmd(sub, "mcp", cmd_mcp, help="MCP 服务器（Claude 启动它，不用手动跑）")
     p = cmd(sub, "library", cmd_library, help="本机课件浏览页（只读，不联网同步）")
@@ -1346,7 +1405,7 @@ def main(argv: list[str] | None = None) -> int:
         print(error, file=sys.stderr)
         return 1
     ensure_private_dir(HOME)      # 库里有同学的名字和私密帖，只给自己读
-    quiet = args.cmd in ("mcp", "update", "doctor", "remote", "library")
+    quiet = args.cmd in ("mcp", "update", "doctor", "remote", "library", "keepalive")
     if not quiet:
         from . import update_check
         update_check.refresh_in_background()

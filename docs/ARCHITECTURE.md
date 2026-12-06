@@ -27,7 +27,7 @@
 | Moodle & Ed core | `moodlelib.py`, `syncer.py`, `moodle_content.py`, `lessons.py`, `lesson_reader.py`, `submissions.py`, `edlib.py`, `edsync.py`, `edquery.py` | Strictly read-only upstream clients, selective download policies (`materials_policy.py`, `skipped.py`), shared sync locking, change tracking (`changes.py`) |
 | Local library & index | `home.py`, `paths.py`, `local_state.py`, `library.py`, `content_index.py`, `textextract.py`, `htmlmd.py`, `mdhtml.py`, `export.py`, `pdfrender.py` | Local folder layout (`MONASH_KIT_HOME`), full-text search over course materials/PDFs/Ed posts, Markdown/HTML/PDF export |
 | OnTrack & optional modules | `ontrack.py`, `gmail.py`, `gmail_tools.py`, `attendance.py`, `attendance_http.py`, `attendance_auto.py`, `attendance_evidence.py`, `recordings.py`, `transcribe.py` | Pure-Python OnTrack integration, optional Gmail/attendance/media workflows |
-| Confirmation & safety | `service_actions.py`, `service_setup.py`, `student_services.py`, `student_tools.py`, `browser_login.py`, `session_recovery.py` | Two-step preview/confirm action tickets, isolated browser login profiles, credential/session handling |
+| Confirmation & safety | `service_actions.py`, `service_setup.py`, `student_services.py`, `student_tools.py`, `browser_login.py`, `session_recovery.py`, `keepalive_service.py` | Two-step preview/confirm action tickets, isolated browser login profiles, credential/session handling |
 
 ## Trust and privacy boundaries
 

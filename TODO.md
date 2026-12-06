@@ -7,15 +7,16 @@
 - Issues: https://github.com/Waldo0926/monash-study-kit/issues
 - Architecture & ADRs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/adr/README.md`](docs/adr/README.md)
 - Security & reliability records: [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) · [`docs/read-reliability-audit-2026-11.md`](docs/read-reliability-audit-2026-11.md)
-- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.19.1`)
+- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.20.0`)
 
-## Shipped baseline (`v1.19.1`) / 已交付基线
+## Shipped baseline (`v1.20.0`) / 已交付基线
 
 - [x] Core Moodle & Ed read-only sync, local full-text search index, deadlines, grades, announcements, course exports, and selective download controls (`max_file_mb`, `skip_types`, shared sync lock)
 - [x] Local MCP server, interactive bilingual UI panels (to-do, lesson progress, quiz), and optional self-hosted remote MCP with OAuth/PKCE and per-client scopes
 - [x] Optional Gmail, attendance, and media transcription modules with two-step preview/confirmation boundaries (ADR 0004)
 - [x] Pure-Python OnTrack / Doubtfire integration (`monash ontrack`) with isolated browser login, PDF-to-Markdown task sheets, local snapshot sync, and opt-in confirmation-gated MCP/CLI actions (`v1.18.0` to `v1.18.1`)
 - [x] Hermes Agent setup (`monash connect hermes`, `v1.19.0`) and Windows UTF-8 BOM config handling, resilient Claude Desktop config parsing, unsynced Ed warnings, and MCP `initialize` protocol version fallback (`v1.19.1`)
+- [x] Background Moodle keepalive as a system job (`monash keepalive install`, launchd on macOS, Task Scheduler on Windows, [ADR 0006](docs/adr/0006-system-keepalive-job.md), `v1.20.0`)
 - [x] Read reliability audit fixes (November 2026) and cross-platform CI (Linux/macOS/Windows, Python 3.10/3.13, wheel smoke test, `version-bump` guard)
 
 ## P1 — Security & verification / 安全与重点验收
