@@ -983,7 +983,7 @@ PARAM_HELP = {
     ("gmail_read_attachment", "message_id"): "邮件 ID，来自搜索结果或对话",
     ("gmail_read_attachment", "part_id"): "read_gmail_cached_thread 里附件的 part_id",
     ("ontrack_units", "include_inactive"): "true=包含往期学期的课程",
-    ("ontrack_tasks", "unit"): "课程代码、名称或项目 ID（如 FIT2004）",
+    ("ontrack_tasks", "unit"): "课程代码、名称或项目 ID（如 FIT2115）",
     ("ontrack_tasks", "task"): "任务编号（如 1.1P）或 task_definition_id；省略=列全部任务",
     ("ontrack_tasks", "statuses"): "按原始状态筛选，逗号分隔，如 not_started,fix_and_resubmit",
     ("ontrack_task_sheet", "unit"): "课程代码、名称或项目 ID",
