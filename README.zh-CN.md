@@ -453,6 +453,8 @@ Monash 要密码或 MFA 时它会报告 `needs_login`，这时自己运行 `mona
 
 默认关闭，纯 Python 实现（不需要 Node.js，也不增加任何额外依赖），只在你自己的电脑上运行
 
+<img src="docs/screenshots/ask-ontrack-zh.png" width="480" alt="问 AI FIT2004 在 OnTrack 上的任务进度，AI 列出 1.1P 已完成、2.1P 要改了重交并有一条未读导师评论、3.1P 还没开始">
+
 - **复用现有登录体系，** 直接复用 Study Kit 的专用浏览器配置（`browser-profile`）：如果之前登录 Moodle 时 Okta 已经记住你，登录和静默续期都可以直接完成，绝不保存密码；日常访问令牌到期前会先用刷新 Cookie 走纯 HTTPS 换取（`POST /api/auth/access-token`），也支持 `--paste` 粘贴 Cookie、cURL、access-token JSON 或裸 `refresh_token`
 - **能做什么，** 列课程、查任务进度/截止日期/等级（含弹性日期与 special consideration 顺延）、用内置 `pypdf` 把任务书 PDF 转成 Markdown（`monash ontrack read`）、下载课程或任务资源、查各任务未读导师评论数；运行 `monash ontrack sync` 缓存后，`monash todo`、`monash semester`、`monash status` 和 `monash doctor` 会把 OnTrack 任务与未读评论一并整合进来
 - **安全边界，** MCP 默认只注册只读工具（`ontrack_units`、`ontrack_tasks`、`ontrack_task_sheet`、`ontrack_chats`，都不会把评论标为已读）；只有显式开启 `monash config ontrack_write_enabled true`（或登录时加 `--allow-write`）后才增加经预览与确认执行的 `ontrack_prepare_action`（读评论历史、发评论、改任务状态），且绝不通过 MCP 提交作业文件；终端里的写操作（`set`、`submit`、`chat-send` 以及会标已读的 `chats <课程> <任务>`）均须先预览并加 `--confirm` / `--yes`（或用 `--dry-run` 先看计划）；远程配对页上 `ontrack.read` 默认勾选、`ontrack.write` 默认不勾
@@ -793,6 +795,9 @@ Windows 上它会告诉你先退出 Claude、再运行哪条命令（正在运�
   <img src="docs/screenshots/panel-update-zh.png" width="480" alt="待办面板顶部的更新横幅：有新版本、更新了什么、在终端运行 monash update，旁边有复制和怎么更新按钮">
 
 - AI 每天会提一次
+
+  <img src="docs/screenshots/ask-update-zh.png" width="480" alt="问 AI 这周要做什么，AI 列完两项后顺带提到有新版本、更新了什么，让你运行 monash update">
+
 - 终端里运行命令后多一行提示
 - 打开了[后台续期](#ai-软件关着时也保持-moodle-登录)的话，每个新版本还会弹一次系统通知（Mac 上显示是“脚本编辑器”发的）
 

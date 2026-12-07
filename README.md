@@ -329,6 +329,8 @@ Not verified yet: attendance submission, how long the attendance login lasts, an
 
 New in 1.18.0. Off until you sign in, pure Python (no Node.js or extra packages required), and runs only on your own computer.
 
+<img src="docs/screenshots/ask-ontrack-en.png" width="480" alt="Asked how the FIT2004 OnTrack tasks are going, the AI lists 1.1P complete, 2.1P to resubmit with an unread tutor comment, and 3.1P not started">
+
 - **Unified workflow.** Reuses Study Kit's dedicated login browser profile (`browser-profile`), so if Okta already remembers you from Moodle, signing in and silent renewal work without storing your password. Refresh cookies renew short-lived access tokens over plain HTTPS (`POST /api/auth/access-token`); `--paste` also accepts a Cookie header, cURL command, access-token JSON or bare `refresh_token`.
 - **What you can do.** List units, check task status/deadlines/grades (including flexible dates and special consideration days), read task sheet PDFs as Markdown via the built-in `pypdf` extractor (`monash ontrack read`), download unit/task resources, check unread tutor chat counts, and sync snapshots locally so `monash todo`, `monash semester`, `monash status` and `monash doctor` include your OnTrack tasks alongside Moodle and Ed.
 - **Safety boundaries.** By default, MCP exposes only read-only OnTrack tools (`ontrack_units`, `ontrack_tasks`, `ontrack_task_sheet`, `ontrack_chats`, none of which mark comments read). Enabling optional MCP writes (`monash config ontrack_write_enabled true` or `monash ontrack login --allow-write`) adds preview-and-confirm actions (`chat_read`, `chat_send`, `task_state`) via `ontrack_prepare_action` + `execute_student_action`, and never exposes file submission in MCP. In the terminal, mutating commands (`set`, `submit`, `chat-send`, and reading a task's chat history which marks comments read on OnTrack) show a preview and require confirmation (`--confirm` / `--yes`, or `--dry-run` to inspect first). With `monash remote serve`, `ontrack.read` defaults to ticked and `ontrack.write` to unticked on the pairing page.
@@ -626,6 +628,9 @@ You'll be told when a new version is out, together with a short note on what cha
   <img src="docs/screenshots/panel-update-en.png" width="480" alt="The update banner at the top of the to-do panel: new version, what changed, run monash update, with Copy and How do I update? buttons">
 
 - your AI mentions it once a day
+
+  <img src="docs/screenshots/ask-update-en.png" width="480" alt="Asked what is due this week, the AI lists two items and then mentions the new version, what changed and to run monash update">
+
 - an extra line after terminal commands
 - a system notification once per version, if the [background keepalive](#keep-moodle-signed-in-when-the-ai-app-is-closed) is on (on a Mac it comes from Script Editor)
 
