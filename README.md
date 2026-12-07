@@ -165,6 +165,8 @@ While the login is expired, **deadlines still work** (they come from Moodle's ca
 
 Moodle logs you out after 4 hours with no activity. While your AI app is open, Study Kit renews the session every 20 minutes, but once you close the app nothing renews it. Turn on the background keepalive and your computer does it instead:
 
+<img src="docs/screenshots/keepalive-en.png" width="560" alt="Two timelines: without the background keepalive Moodle signs you out 4 hours after you close the AI app; with it the computer renews the session every 20 minutes">
+
 ```bash
 monash keepalive install
 ```
@@ -174,6 +176,7 @@ monash keepalive install
 - Every 20 minutes (`monash config keepalive_minutes`) it renews the session. If the session already expired, for example after a night with the laptop closed, it signs back in quietly with Study Kit's own browser profile. When Okta wants your password or MFA it stops and `monash doctor` tells you to run `monash login`. It never opens a window.
 - It doesn't run while the computer is asleep or off. After you wake or start the computer it runs once straight away.
 - `monash keepalive status` shows the last run, and `monash keepalive uninstall` removes it (`monash uninstall` does too).
+- **Linux**: it can't install itself yet. `monash keepalive install` prints a cron line instead; add it with `crontab -e`.
 
 The Ed token doesn't expire, so Ed needs none of this.
 
@@ -241,7 +244,7 @@ The CLI doesn't use AI and consumes no usage. Run `monash sync` first, then:
 | Grades / possibly missed assignments | `monash moodle grades FIT2102` / `monash moodle assignments --missing` |
 
 The difference is that nobody summarises for you; you get the raw information. Background sync and Moodle session refresh run while your AI app is open, because that is when the MCP server runs:
-they keep running even if your usage is exhausted; if the app is closed, run `monash sync` before querying and `monash login` if Moodle has expired.
+they keep running even if your usage is exhausted; if the app is closed, run `monash sync` before querying. Moodle stays signed in only if you turned on the [background keepalive](#keep-moodle-signed-in-when-the-ai-app-is-closed); otherwise run `monash login` once it has expired.
 
 ## Two parts, one codebase
 
@@ -619,6 +622,9 @@ Restart your AI app afterwards. On Windows it tells you to quit Claude first and
 You'll be told when a new version is out, together with a short note on what changed:
 
 - a banner at the top of the to-do panel, with a button to copy `monash update`
+
+  <img src="docs/screenshots/panel-update-en.png" width="480" alt="The update banner at the top of the to-do panel: new version, what changed, run monash update, with Copy and How do I update? buttons">
+
 - your AI mentions it once a day
 - an extra line after terminal commands
 - a system notification once per version, if the [background keepalive](#keep-moodle-signed-in-when-the-ai-app-is-closed) is on (on a Mac it comes from Script Editor)

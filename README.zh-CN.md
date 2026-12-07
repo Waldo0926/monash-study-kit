@@ -185,6 +185,8 @@ monash login
 
 Moodle 4 小时没动静就会退出登录。AI 软件开着的时候，学习助手每 20 分钟续一次期，但软件一关就没人续了。打开后台续期，就由电脑自己来续：
 
+<img src="docs/screenshots/keepalive-zh.png" width="560" alt="两条时间线：没开后台续期时，关掉 AI 软件 4 小时后 Moodle 就退出了；打开后电脑每 20 分钟续一次，一直登录着">
+
 ```bash
 monash keepalive install
 ```
@@ -194,6 +196,7 @@ monash keepalive install
 - 每 20 分钟续一次期（`monash config keepalive_minutes` 可以改）；已经过期了（比如笔记本合了一晚上）就用学习助手自己的浏览器配置在后台悄悄登回去，Okta 要密码或 MFA 时会停下，`monash doctor` 会提示你运行 `monash login`，不会自己弹窗
 - 电脑睡眠或关机时不会运行，醒来或开机后马上补跑一次
 - `monash keepalive status` 看上次运行的结果，`monash keepalive uninstall` 关掉（`monash uninstall` 也会一起删掉）
+- **Linux**：还不能自动装，运行 `monash keepalive install` 会打印一行 cron，用 `crontab -e` 加进去就行
 
 Ed 的令牌不会过期，所以 Ed 不需要这些
 
@@ -786,6 +789,9 @@ Windows 上它会告诉你先退出 Claude、再运行哪条命令（正在运�
 有新版本时会提醒你，还会附上这次更新了什么：
 
 - 待办面板顶部有一条横幅，可以一键复制 `monash update`
+
+  <img src="docs/screenshots/panel-update-zh.png" width="480" alt="待办面板顶部的更新横幅：有新版本、更新了什么、在终端运行 monash update，旁边有复制和怎么更新按钮">
+
 - AI 每天会提一次
 - 终端里运行命令后多一行提示
 - 打开了[后台续期](#ai-软件关着时也保持-moodle-登录)的话，每个新版本还会弹一次系统通知（Mac 上显示是“脚本编辑器”发的）
