@@ -17,13 +17,13 @@ Connect Monash **Moodle** and **Ed** to the AI app on your computer (Claude, Cod
 - "What work and tasks do I need to finish this week?": Moodle deadlines, assignments you may have missed, unfinished Ed lessons, latest announcements
 - "What have staff added on Ed? What have other students asked?"
 - "Which week covered regression, and which page of the slides?"
-- "What does Assignment 2 ask for, and how is it marked?", "What's my current grade in FIT2109?"
+- "What does Assignment 2 ask for, and how is it marked?", "What's my current grade in ECW1101?"
 - "Quiz me on FIT2109 week 3." In apps that support MCP Apps, to-dos, lesson progress and quiz questions also show up as small panels you can click
 
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/panel-todo-en.png" alt="The to-do panel: assignments due soon, a possibly missed exercise, Ed lessons not started, new files and announcements, with walk-through and quiz buttons"></td>
-<td width="50%"><img src="docs/screenshots/ask-assignment-en.png" alt="Asked what Assignment 2 asks for, the AI lists what to submit, the mark split, the moved deadline and a tutor's note on Ed, each with its source"><br><br><img src="docs/screenshots/ask-topic-en.png" alt="Asked which week covered regression, the AI gives the slide pages, the Ed pre-class lesson and a time in the recording"></td>
+<td width="50%"><img src="docs/screenshots/ask-assignment-en.png" alt="Asked what Assignment 2 asks for, the AI lists what to submit, the mark split, the moved deadline and a tutor's note on Ed, each with its source"><br><br><img src="docs/screenshots/ask-topic-en.png" alt="Asked which week covered regression, the AI gives the slide pages, a tutorial question and a time in the recording"></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/ask-ed-en.png" alt="Asked what staff added on Ed, the AI lists three new staff replies and who wrote each"></td>
@@ -236,12 +236,12 @@ The CLI doesn't use AI and consumes no usage. Run `monash sync` first, then:
 | I want to know | Command |
 |---|---|
 | What to do this week | `monash todo` |
-| Deadlines | `monash due` (or `monash due FIT2102`) |
+| Deadlines | `monash due` (or `monash due ETW1001`) |
 | Which file / page covers a topic | `monash grep "git rebase"` |
 | New Ed posts and replies | `monash ed new` |
 | Replies to my own posts | `monash ed following` |
 | Read a full post | `monash ed show FIT2102#42` |
-| Grades / possibly missed assignments | `monash moodle grades FIT2102` / `monash moodle assignments --missing` |
+| Grades / possibly missed assignments | `monash moodle grades ECW1101` / `monash moodle assignments --missing` |
 
 The difference is that nobody summarises for you; you get the raw information. Background sync and Moodle session refresh run while your AI app is open, because that is when the MCP server runs:
 they keep running even if your usage is exhausted; if the app is closed, run `monash sync` before querying. Moodle stays signed in only if you turned on the [background keepalive](#keep-moodle-signed-in-when-the-ai-app-is-closed); otherwise run `monash login` once it has expired.
@@ -301,7 +301,7 @@ For the original v1.1 security review and the [1.5 feature review checklist](doc
 New in 1.5.0. Both parts are off until you connect them and only run on your own computer.
 
 - **School Gmail.** Keeps a private copy of your Monash mailbox. Ask "anything in my email I need to deal with?" and the AI lists recent unread school mail (promotions and social updates left out), searches it offline, reads whole threads and the text of attachments (PDF, Office, images). Reading never marks mail as read.
-- **Attendance.** Reads your classes and check-in status from the attendance portal, so you can ask "which classes this week haven't I checked in to?" or "what's the code for today's FIT2102 workshop?". Codes are looked up in synced Moodle, Ed and school mail and shown with where they came from, for you to check. Only checked against the Malaysia campus portal.
+- **Attendance.** Reads your classes and check-in status from the attendance portal, so you can ask "which classes this week haven't I checked in to?" or "what's the code for today's ENG1014 lab?". Codes are looked up in synced Moodle, Ed and school mail and shown with where they came from, for you to check. Only checked against the Malaysia campus portal.
 
 If you only want to ask about your inbox in Claude or ChatGPT, their built-in Gmail connectors are the easiest way. The Gmail part here is for linking mail with attendance codes, searching mail and attachments offline, and using it in apps without a Gmail connector such as Codex or Cursor. No Google Cloud setup is needed: the package includes a Google app, and Google will show "this app isn't verified" (click Advanced, then continue). Using your own Google app instead is optional. The step-by-step guide (in Chinese) is [docs/google-and-attendance-setup.md](docs/google-and-attendance-setup.md); what is accessed and stored is in [PRIVACY.md](PRIVACY.md). The easiest way is to ask your AI app: "connect my school email" or "connect my attendance". It installs what is missing, opens the sign-in window on your computer, and you only sign in; nothing is typed in a terminal and no password goes into the chat. The same steps in a terminal:
 
@@ -329,7 +329,7 @@ Not verified yet: attendance submission, how long the attendance login lasts, an
 
 New in 1.18.0. Off until you sign in, pure Python (no Node.js or extra packages required), and runs only on your own computer.
 
-<img src="docs/screenshots/ask-ontrack-en.png" width="480" alt="Asked how the FIT2004 OnTrack tasks are going, the AI lists 1.1P complete, 2.1P to resubmit with an unread tutor comment, and 3.1P not started">
+<img src="docs/screenshots/ask-ontrack-en.png" width="480" alt="Asked how the FIT2115 OnTrack tasks are going, the AI lists 1.1P complete, 2.1P to resubmit with an unread tutor comment, and 3.1P not started">
 
 - **Unified workflow.** Reuses Study Kit's dedicated login browser profile (`browser-profile`), so if Okta already remembers you from Moodle, signing in and silent renewal work without storing your password. Refresh cookies renew short-lived access tokens over plain HTTPS (`POST /api/auth/access-token`); `--paste` also accepts a Cookie header, cURL command, access-token JSON or bare `refresh_token`.
 - **What you can do.** List units, check task status/deadlines/grades (including flexible dates and special consideration days), read task sheet PDFs as Markdown via the built-in `pypdf` extractor (`monash ontrack read`), download unit/task resources, check unread tutor chat counts, and sync snapshots locally so `monash todo`, `monash semester`, `monash status` and `monash doctor` include your OnTrack tasks alongside Moodle and Ed.
@@ -338,9 +338,9 @@ New in 1.18.0. Off until you sign in, pure Python (no Node.js or extra packages 
 ```bash
 monash ontrack login                                     # defaults to https://ontrack.infotech.monash.edu; tick "Remember me"
 monash ontrack sync                                      # cache active units/tasks for monash todo & semester
-monash ontrack tasks FIT2004
-monash ontrack read FIT2004 1.1P                         # task sheet PDF as Markdown
-monash ontrack chats FIT2004                             # unread tutor comment counts (read-only)
+monash ontrack tasks FIT2115
+monash ontrack read FIT2115 1.1P                         # task sheet PDF as Markdown
+monash ontrack chats FIT2115                             # unread tutor comment counts (read-only)
 ```
 
 Use `--url https://<host>` (or `monash config ontrack_url`) if you need a different OnTrack / Doubtfire site.

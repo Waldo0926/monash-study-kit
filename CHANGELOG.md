@@ -2,6 +2,10 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.21.1
+
+- The OnTrack examples in `monash help`, the MCP tool hint, the agent skill and both READMEs use FIT2115 instead of FIT2004, which is no longer offered.
+
 ## 1.21.0
 
 - New version notices now say what changed. The author writes a short note in `notice.json` in the repo root (Chinese and English, optional "important" flag), and the daily update check reads it along with PyPI. The note only shows once that exact version is on PyPI.

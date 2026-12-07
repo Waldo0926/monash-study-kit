@@ -17,13 +17,13 @@
 - “这周我有哪些作业和任务要完成？”：Moodle 截止日期、可能漏交的作业、Ed 上还没做的 lesson、最新公告
 - “老师和助教在 Ed 上补充了什么？其他同学问了什么？”
 - “回归分析是哪周讲的？在讲义第几页？”
-- “Assignment 2 的要求和评分标准是什么？”、“我 FIT2109 现在成绩多少？”
+- “Assignment 2 的要求和评分标准是什么？”、“我 ECW1101 现在成绩多少？”
 - “用 FIT2109 第 3 周的测验题考考我，”在支持 MCP Apps 的软件里，待办、lesson 进度和测验题还会显示成能点的小面板
 
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/panel-todo.png" alt="待办面板：快到期的作业、可能漏交的练习、还没开始的 Ed lesson、新课件和公告，旁边有带我过一遍和练测验按钮"></td>
-<td width="50%"><img src="docs/screenshots/ask-assignment-zh.png" alt="问 Assignment 2 的要求，AI 列出要交什么、评分比例、改过的截止时间和 Ed 上助教的补充，每条标着出处"><br><br><img src="docs/screenshots/ask-topic-zh.png" alt="问回归分析是哪周讲的，AI 给出讲义页码、Ed 课前内容和录播时间点"></td>
+<td width="50%"><img src="docs/screenshots/ask-assignment-zh.png" alt="问 Assignment 2 的要求，AI 列出要交什么、评分比例、改过的截止时间和 Ed 上助教的补充，每条标着出处"><br><br><img src="docs/screenshots/ask-topic-zh.png" alt="问回归分析是哪周讲的，AI 给出讲义页码、tutorial 里对应的题和录播时间点"></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/ask-ed-zh.png" alt="问老师和助教在 Ed 上补充了什么，AI 列出三条新回复和是谁说的"></td>
@@ -292,12 +292,12 @@ AI 先用 `list_moodle_assignments` 找到作业，再用 `read_file` 读它的 
 | 想知道 | 命令 |
 |---|---|
 | 这周要做什么 | `monash todo` |
-| 截止日期 | `monash due`（或 `monash due FIT2102`） |
+| 截止日期 | `monash due`（或 `monash due ETW1001`） |
 | 某个知识点在哪份课件/哪一页 | `monash grep "git rebase"` |
 | Ed 上的新帖和新回复 | `monash ed new` |
 | 我的帖子有没有人回 | `monash ed following` |
 | 读某个帖子全文 | `monash ed show FIT2102#42` |
-| 成绩 / 可能漏交的作业 | `monash moodle grades FIT2102` / `monash moodle assignments --missing` |
+| 成绩 / 可能漏交的作业 | `monash moodle grades ECW1101` / `monash moodle assignments --missing` |
 
 区别是没人帮你总结，只列出原始信息
 
@@ -381,7 +381,7 @@ AI 软件通过 MCP 工具读到的是同样的数据
 两部分在你接上之前都不会打开，只在你自己的电脑上运行
 
 - **学校邮箱（Gmail），** 在本机保存一份 Monash 邮箱的私有副本，问“我邮箱里有什么要处理的？”，AI 会列出最近几天还没读的学校邮件（推广和社交类已去掉），也能离线搜索、读整个对话和附件里的文字（PDF、Office、图片），读邮件不会把它标成已读
-- **考勤，** 从考勤门户读取你的班次和签到状态，可以问“这周还有哪节课没签到？”“今天 FIT2102 workshop 的签到码是多少？”，签到码从已同步的 Moodle、Ed 和学校邮件里找，每个都标出处让你核对，只在马来西亚校区的门户上验证过
+- **考勤，** 从考勤门户读取你的班次和签到状态，可以问“这周还有哪节课没签到？”“今天 ENG1014 lab 的签到码是多少？”，签到码从已同步的 Moodle、Ed 和学校邮件里找，每个都标出处让你核对，只在马来西亚校区的门户上验证过
 
 如果只是想在 Claude 或 ChatGPT 里问问邮箱里有什么，用它们自带的 Gmail 连接器最简单
 
@@ -453,7 +453,7 @@ Monash 要密码或 MFA 时它会报告 `needs_login`，这时自己运行 `mona
 
 默认关闭，纯 Python 实现（不需要 Node.js，也不增加任何额外依赖），只在你自己的电脑上运行
 
-<img src="docs/screenshots/ask-ontrack-zh.png" width="480" alt="问 AI FIT2004 在 OnTrack 上的任务进度，AI 列出 1.1P 已完成、2.1P 要改了重交并有一条未读导师评论、3.1P 还没开始">
+<img src="docs/screenshots/ask-ontrack-zh.png" width="480" alt="问 AI FIT2115 在 OnTrack 上的任务进度，AI 列出 1.1P 已完成、2.1P 要改了重交并有一条未读导师评论、3.1P 还没开始">
 
 - **复用现有登录体系，** 直接复用 Study Kit 的专用浏览器配置（`browser-profile`）：如果之前登录 Moodle 时 Okta 已经记住你，登录和静默续期都可以直接完成，绝不保存密码；日常访问令牌到期前会先用刷新 Cookie 走纯 HTTPS 换取（`POST /api/auth/access-token`），也支持 `--paste` 粘贴 Cookie、cURL、access-token JSON 或裸 `refresh_token`
 - **能做什么，** 列课程、查任务进度/截止日期/等级（含弹性日期与 special consideration 顺延）、用内置 `pypdf` 把任务书 PDF 转成 Markdown（`monash ontrack read`）、下载课程或任务资源、查各任务未读导师评论数；运行 `monash ontrack sync` 缓存后，`monash todo`、`monash semester`、`monash status` 和 `monash doctor` 会把 OnTrack 任务与未读评论一并整合进来
@@ -462,9 +462,9 @@ Monash 要密码或 MFA 时它会报告 `needs_login`，这时自己运行 `mona
 ```bash
 monash ontrack login                                    # 默认连接 https://ontrack.infotech.monash.edu；登录时勾选 Remember me
 monash ontrack sync                                     # 同步到本地缓存，并入 monash todo / semester
-monash ontrack tasks FIT2004
-monash ontrack read FIT2004 1.1P                        # 把任务书 PDF 转成 Markdown
-monash ontrack chats FIT2004                            # 只读查看各任务未读导师评论数
+monash ontrack tasks FIT2115
+monash ontrack read FIT2115 1.1P                        # 把任务书 PDF 转成 Markdown
+monash ontrack chats FIT2115                            # 只读查看各任务未读导师评论数
 ```
 
 如需连接其他 OnTrack / Doubtfire 站点，可加 `--url https://<域名>` 或设置 `monash config ontrack_url`
