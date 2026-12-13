@@ -22,7 +22,18 @@ from .paths import DATA_DIR, DEFAULTS, FILES_DIR, HOME, LOG_FILE, SECRETS_DIR, i
 OK, WARN, FAIL = "ok", "warn", "fail"
 MARK = {OK: "✓", WARN: "!", FAIL: "✗"}
 ERROR_LINE = re.compile(r"出错|失败|Traceback|Error", re.I)
-SECRET = re.compile(r"(authtoken=|sesskey=|MoodleSession[=:]\s*|Auth-Token[=:]\s*|refresh_token[=:]\s*|auth_token[=:]\s*|Bearer\s+|token[=:]\s*)[^\s&\"',;]+", re.I)
+SECRET = re.compile(
+    r"(authtoken=|sesskey=|MoodleSession[=:]\s*|Auth-Token[=:]\s*|refresh_token[=:]\s*"
+    r"|auth_token[=:]\s*|access_token[=:]\s*|id_token[=:]\s*|client_secret[=:]\s*"
+    r"|code_verifier[=:]\s*|Bearer\s+|token[=:]\s*)[^\s&\"',;]+",
+    re.I,
+)
+JSON_SECRET = re.compile(
+    r'("(?:access_token|refresh_token|auth_token|id_token|client_secret|authentication_token|code_verifier)"\s*:\s*")[^"]+(")',
+    re.I,
+)
+COOKIE_HEADER = re.compile(r"(Cookie:\s*)[^\r\n]+", re.I)
+GOOGLE_TOKEN = re.compile(r"\b(?:ya29\.[A-Za-z0-9._-]+|1//[A-Za-z0-9._-]+)")
 
 
 def _check(name: str, status: str, detail: str, fix: str = "") -> dict:
@@ -31,7 +42,10 @@ def _check(name: str, status: str, detail: str, fix: str = "") -> dict:
 
 def scrub(text: str) -> str:
     """日志摘要里万一带了凭据，遮掉再给人看。"""
-    return SECRET.sub(r"\1…", text)
+    out = JSON_SECRET.sub(r"\1…\2", text)
+    out = COOKIE_HEADER.sub(r"\1…", out)
+    out = GOOGLE_TOKEN.sub("…", out)
+    return SECRET.sub(r"\1…", out)
 
 
 # ---------------------------------------------------------------- 各项检查

@@ -44,7 +44,7 @@ MAX_BODY = 1 << 20
 MAX_CLIENTS = 50
 EXTRA_REDIRECTS: set[str] = set()
 # monash = Moodle + Ed 只读。其余是可选的学生服务，配对时由用户逐项勾选，见 student_tools.REMOTE_CHOICES
-SCOPES = ("monash", "gmail.read", "gmail.manage", "attendance.read", "attendance.submit")
+SCOPES = ("monash", "gmail.read", "gmail.manage", "attendance.read", "attendance.submit", "ontrack.read", "ontrack.write")
 
 
 def configure(public_url: str, redirects: list[str] | None = None) -> None:

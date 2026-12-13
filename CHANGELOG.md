@@ -2,6 +2,14 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.23.1
+
+- Added `ontrack.read` and `ontrack.write` to `SCOPES` in `src/monash_study_kit/remote.py` so OAuth metadata and explicit scope requests cover OnTrack remote grants consistently (`#69`).
+- Hardened `scrub()` in `src/monash_study_kit/doctor.py` to mask JSON-quoted OAuth fields (`access_token`, `refresh_token`, `auth_token`, `id_token`, `client_secret`, `code_verifier`), `Cookie:` headers, and raw Google `ya29.*` / `1//*` tokens (`#69`).
+- Updated `read_task_sheet_markdown` in `src/monash_study_kit/ontrack.py` to cache downloaded task sheet PDFs via PID-scoped atomic writes (`save_download`) with cleanup on failure (`#70`).
+- Expanded scrubbed synthetic fixture tests for OnTrack task sheets, unread tutor comments, refresh-cookie renewal, and fail-closed confirmation flows (`tests/test_ontrack.py`, `#70`).
+- Added `tests/test_security_v15.py` and recorded completed verification evidence in `docs/SECURITY-REVIEW-1.5-SCOPE.md` and `docs/security.md` (`#69`).
+
 ## 1.23.0
 
 - Added a one-time 5-minute bootstrap link (`/auth?token=...`) to `monash library` (`src/monash_study_kit/library.py`) that exchanges once for an `HttpOnly; SameSite=Strict` session cookie (`monash_library_session`), guarding `127.0.0.1` library browsing, downloads, and Ed zip exports against unauthorized local tabs or token replay while keeping access passwordless.
