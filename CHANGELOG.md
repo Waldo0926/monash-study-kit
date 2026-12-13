@@ -2,6 +2,11 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.22.1
+
+- Synced `monash pack` and `get_unit_context_pack` into `monash help` (`src/monash_study_kit/help_menu.py`) and `skills/monash-study-kit/SKILL.md`.
+- Updated `TODO.md` baseline to `v1.22.1` with the delivered context-pack, `<untrusted_content>` XML boundary, and offline retrieval benchmark work, and documented `<untrusted_content>` data boundaries and budgeted context packing in `README.md` and `README.zh-CN.md`.
+
 ## 1.22.0
 
 - New `get_unit_context_pack` MCP tool and `monash pack <course> <query>` CLI command: assembles assignment metadata, Ed staff/endorsed replies, and matching course-material chunks under a token budget with a 10% safety margin, slot priorities, atomic item preservation, duplicate removal, and explicit `included`/`omitted` accounting (`src/monash_study_kit/context_pack.py`).

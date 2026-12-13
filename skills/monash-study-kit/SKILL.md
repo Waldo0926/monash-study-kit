@@ -9,7 +9,7 @@ Study Kit keeps a local copy of the student's Moodle and Ed and answers question
 
 ## Which way to call it
 
-- If tools from the `monash` MCP server are available (`get_study_todo`, `search_content`, `read_ed_thread` ...), use them. They read the same local data and their descriptions say which one fits.
+- If tools from the `monash` MCP server are available (`get_study_todo`, `search_content`, `read_ed_thread`, `get_unit_context_pack` ...), use them. They read the same local data and their descriptions say which one fits.
 - Otherwise run the `monash` CLI. Add `--json` when you parse the output. Results go to stdout, hints and errors to stderr.
 - If `monash` is not installed, point the student to https://docs.secureview.tech/study-kit/ and stop. Do not install it without asking.
 
@@ -25,6 +25,7 @@ Talk to the student in the language they use with you. Command output is in Chin
 | Grades and feedback | `monash moodle grades FIT2102` |
 | Moodle announcements | `monash moodle news FIT2102` |
 | Where a topic is covered | `monash grep "monad" FIT2102` |
+| Pack a unit's assignment, Ed staff replies and material chunks under a token budget | `monash pack FIT2102 "fmap" --budget 2000` |
 | A unit's files for one week | `monash moodle ls FIT2109 5` |
 | What's new on Ed | `monash ed new` |
 | Did anyone reply to my posts | `monash ed following` |
