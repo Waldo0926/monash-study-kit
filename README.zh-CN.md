@@ -655,7 +655,7 @@ npx skills add Waldo0926/monash-study-kit
   运行 `monash open` 可以打开课件文件夹，`monash open ed` 打开 Ed Lessons 的课件（在 `data/ed-files` 里，按课号分）
 - **存了哪些凭据**：Moodle 的会话 cookie、Ed 的 API 令牌、Moodle 日历订阅链接，都只在你电脑上，只用来访问 Moodle / Ed 本身，**别把 `secrets` 文件夹发给别人**
 - **AI 能看到什么**：只有你提问时 AI 调用工具返回的内容（比如截止日期列表、某个帖子的全文、某份课件的文字），令牌和 cookie 永远不会发给 AI，**也不要把 Ed 令牌贴进聊天里**，令牌只在终端里输入。来自 Moodle 论坛与私信、Ed 帖子与回复以及 Gmail 邮件正文的外部不可信文本都会包上 `<untrusted_content>` XML 数据边界并转义闭合标签，防止外部文本被模型当成指令执行
-- **课件浏览页**：`monash library` 只监听 `127.0.0.1`，只提供同步时登记过的文件，页面没有密码，不要把它转发到公网
+- **课件浏览页**：`monash library` 只监听 `127.0.0.1`，启动后生成 5 分钟内一次有效的引导链接（`/auth?token=...`）换取 `HttpOnly; SameSite=Strict` 会话 Cookie，且只提供同步时登记过的文件，不要把该链接发给别人或将端口转发到公网
 - **可选的远程模式**：`monash remote` 把配对过的软件记在 `secrets/remote-mcp.db`，只存令牌的哈希，访问令牌有效 1 小时，刷新令牌 30 天，每用一次就换新的，`monash remote revoke --all` 可以一次全部撤销
 - **会对 Moodle / Ed 做什么**：只读，请求之间有间隔，不会像爬虫一样猛打学校的系统
 - **彻底删除**：

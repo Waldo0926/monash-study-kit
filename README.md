@@ -506,7 +506,7 @@ The file is [`skills/monash-study-kit/SKILL.md`](skills/monash-study-kit/SKILL.m
 - **What the AI can see**: only what a tool returns when you ask something (e.g. a list of deadlines, the full text of a post, the text of a course file).
   Tokens and cookies are never sent to the AI. **Don't paste your Ed token into a chat either**; it is only entered in the terminal.
   Untrusted third-party bodies from Moodle forums/messages, Ed threads/updates, and cached Gmail threads are wrapped in `<untrusted_content>` XML data boundaries (with closing-tag escaping) so external text is treated as reference data rather than instructions.
-- **Course library page**: `monash library` only listens on `127.0.0.1` and only serves files that sync registered. It has no password, so don't forward it to the internet.
+- **Course library page**: `monash library` only listens on `127.0.0.1`, prints a one-time 5-minute link (`/auth?token=...`) that exchanges for an `HttpOnly; SameSite=Strict` session cookie, and only serves files that sync registered. Do not share that link or forward the port to the internet.
 - **Optional remote mode**: `monash remote` keeps the apps you paired in `secrets/remote-mcp.db`, storing only hashes of their tokens. Access tokens last an hour, refresh tokens 30 days and change on every use. `monash remote revoke --all` cuts every app off.
 - **What it does to Moodle / Ed**: read-only. Requests are spaced out, so it never hammers university systems like a crawler.
 - **Complete removal**:

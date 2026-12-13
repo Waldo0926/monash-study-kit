@@ -2,6 +2,10 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.23.0
+
+- Added a one-time 5-minute bootstrap link (`/auth?token=...`) to `monash library` (`src/monash_study_kit/library.py`) that exchanges once for an `HttpOnly; SameSite=Strict` session cookie (`monash_library_session`), guarding `127.0.0.1` library browsing, downloads, and Ed zip exports against unauthorized local tabs or token replay while keeping access passwordless.
+
 ## 1.22.1
 
 - Synced `monash pack` and `get_unit_context_pack` into `monash help` (`src/monash_study_kit/help_menu.py`) and `skills/monash-study-kit/SKILL.md`.
