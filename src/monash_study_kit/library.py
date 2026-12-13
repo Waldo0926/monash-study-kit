@@ -1,16 +1,24 @@
 """Loopback-only browser for already synced course files; no login or write routes."""
 from __future__ import annotations
 
+import hmac
 import html
+import http.cookies
+import secrets
 import shutil
 import sqlite3
 import tempfile
+import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import content_index
 from .paths import DATA_DIR, ED_DB, ED_FILES_DIR as ED_DIR
+
+SESSION_COOKIE = "monash_library_session"
+DEFAULT_BOOTSTRAP_TTL_S = 300.0
 
 STYLE = """body{margin:0;background:#f5f5f2;color:#20251f;font:16px/1.6 system-ui,sans-serif}
 main{max-width:1040px;margin:auto;padding:40px 24px}header{border-bottom:1px solid #d8ddd5;margin-bottom:28px}
@@ -113,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass  # paths and filenames may be personal
 
-    def _send(self, status, body=b"", content_type="text/html; charset=utf-8"):
+    def _send(self, status, body=b"", content_type="text/html; charset=utf-8", *, extra_headers: dict[str, str] | None = None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -121,9 +129,56 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in (extra_headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
-        if self.command != "HEAD":
+        if self.command != "HEAD" and body:
             self.wfile.write(body)
+
+    def _has_valid_session(self) -> bool:
+        expected = getattr(self.server, "session_token", "")
+        if not expected:
+            return False
+        raw_cookie = self.headers.get("Cookie", "")
+        if not raw_cookie:
+            return False
+        cookie = http.cookies.SimpleCookie()
+        try:
+            cookie.load(raw_cookie)
+        except http.cookies.CookieError:
+            return False
+        morsel = cookie.get(SESSION_COOKIE)
+        return bool(morsel and hmac.compare_digest(morsel.value, expected))
+
+    def _redirect_home(self, cookie_header: str | None = None):
+        headers = {"Location": "/"}
+        if cookie_header:
+            headers["Set-Cookie"] = cookie_header
+        return self._send(302, b"", extra_headers=headers)
+
+    def _handle_auth(self, args: dict[str, list[str]]):
+        if self.command == "HEAD":
+            return self._send(405, b"Use GET")
+        if not getattr(self.server, "auth_enabled", False) or self._has_valid_session():
+            return self._redirect_home()
+        token = args.get("token", [""])[0]
+        lock = getattr(self.server, "auth_lock", None)
+        expected = getattr(self.server, "bootstrap_token", "")
+        expires_at = getattr(self.server, "bootstrap_expires_at", 0.0)
+        if lock is None:
+            return self._send(401, b"Invalid or expired library session token. Restart monash library for a new link.")
+        with lock:
+            if (
+                not token
+                or not expected
+                or not hmac.compare_digest(token, expected)
+                or getattr(self.server, "bootstrap_used", True)
+                or time.monotonic() >= expires_at
+            ):
+                return self._send(401, b"Invalid or expired library session token. Restart monash library for a new link.")
+            self.server.bootstrap_used = True
+        cookie_val = f"{SESSION_COOKIE}={self.server.session_token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400"
+        return self._redirect_home(cookie_val)
 
     def do_HEAD(self):
         self.do_GET()
@@ -142,6 +197,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, b"Invalid origin")
         url = urllib.parse.urlsplit(self.path)
         args = urllib.parse.parse_qs(url.query)
+        if url.path == "/auth":
+            return self._handle_auth(args)
+        if getattr(self.server, "auth_enabled", False) and not self._has_valid_session():
+            return self._send(401, b"Unauthorized. Open the one-time link printed by monash library.")
         rows = catalog()
         if url.path == "/":
             try:
@@ -204,14 +263,35 @@ class Handler(BaseHTTPRequestHandler):
                 shutil.copyfileobj(tmp, self.wfile)
 
 
-def make_server(port: int = 8766) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+def make_server(
+    port: int = 8766,
+    *,
+    require_auth: bool = True,
+    bootstrap_ttl_s: float = DEFAULT_BOOTSTRAP_TTL_S,
+) -> ThreadingHTTPServer:
+    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    srv.auth_enabled = require_auth
+    srv.bootstrap_token = secrets.token_urlsafe(24)
+    srv.session_token = secrets.token_urlsafe(24)
+    srv.bootstrap_expires_at = time.monotonic() + bootstrap_ttl_s
+    srv.bootstrap_used = False
+    srv.auth_lock = threading.Lock()
+    return srv
+
+
+def auth_url(server: ThreadingHTTPServer) -> str:
+    if getattr(server, "auth_enabled", False):
+        return f"http://127.0.0.1:{server.server_port}/auth?token={server.bootstrap_token}"
+    return f"http://127.0.0.1:{server.server_port}/"
 
 
 def command(args) -> int:
     server = make_server(args.port)
-    url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Course library: {url} (Ctrl-C to stop)")
+    url = auth_url(server)
+    if getattr(server, "auth_enabled", False):
+        print(f"Course library (one-time link, valid 5 min): {url} (Ctrl-C to stop)")
+    else:
+        print(f"Course library: {url} (Ctrl-C to stop)")
     if args.open:
         import webbrowser
         webbrowser.open(url)

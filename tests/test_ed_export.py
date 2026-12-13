@@ -172,7 +172,7 @@ def test_library_lists_synced_ed_files_and_serves_the_zip(ed, tmp_path, monkeypa
     monkeypatch.setattr(library, "DATA_DIR", tmp_path)
     monkeypatch.setattr(library, "ED_DB", tmp_path / "ed.db")
     monkeypatch.setattr(library, "ED_DIR", files)
-    srv = library.make_server(0)
+    srv = library.make_server(0, require_auth=False)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_port}"
     try:
