@@ -33,6 +33,7 @@ from .edlib import EdAuthError
 from .moodlelib import COOKIE_FILE, FILES_DIR, MoodleAuthError, MoodleClient, db_connect
 from .paths import HOME, LOG_FILE, ensure_private_dir, load_settings
 from .syncer import course_code, course_folder
+from .untrusted import wrap_untrusted
 
 PROTOCOL = "2025-06-18"
 # 客户端要的版本在这里面就照它的回，不在（比如以后的新版本）就回我们自己的，让客户端决定还连不连
@@ -508,8 +509,27 @@ def t_assignments(args):
 
 def t_messages(args):
     if args.get("conversation_id"):
-        return F.conversation_messages(client(), int(args["conversation_id"]), int(args.get("limit", 30)))
+        res = F.conversation_messages(client(), int(args["conversation_id"]), int(args.get("limit", 30)))
+        return {
+            **res,
+            "messages": [
+                {**m, "text": wrap_untrusted(m["text"], source="moodle_message")} if m.get("text") else m
+                for m in res.get("messages", [])
+            ],
+        }
     return F.conversations(client(), int(args.get("limit", 20)))
+
+
+def t_context_pack(args):
+    from . import context_pack
+    budget = int(args.get("budget", context_pack.DEFAULT_TOKEN_BUDGET))
+    aid = int(args["assignment_id"]) if args.get("assignment_id") is not None else None
+    return context_pack.build_context_pack(
+        args["course"],
+        args["query"],
+        token_budget=budget,
+        assignment_id=aid,
+    )
 
 
 def t_search_content(args):
@@ -539,7 +559,7 @@ def t_forum(args):
         cid = _course(args["course"])["id"] if args.get("course") else 1
         res = F.forum_search(client(), args["query"], cid, limit)
         for r in res:
-            r["text"] = r["text"][:800]
+            r["text"] = wrap_untrusted(r["text"][:800], source="moodle_forum")
         return res
     courses = [_course(args["course"])] if args.get("course") else _tracked_or_current()
     out = []
@@ -547,7 +567,7 @@ def t_forum(args):
         out += F.news(client(), co, min(limit, 5))
     out.sort(key=lambda x: -(x.get("time_ts") or 0))
     for n in out:
-        n["text"] = n["text"][:1500]
+        n["text"] = wrap_untrusted(n["text"][:1500], source="moodle_announcement")
         n.pop("time_ts", None)
     return out[:limit * 2]
 
@@ -763,7 +783,13 @@ def _slim(rows: list[dict]) -> list[dict]:
 
 
 def _with_replies(t: dict) -> dict:
-    return dict(_slim([t])[0], new_replies=[{**r, "text": (r["text"] or "")[:1200]} for r in t["new_replies"]])
+    return dict(
+        _slim([t])[0],
+        new_replies=[
+            {**r, "text": wrap_untrusted((r["text"] or "")[:1200], source="ed_reply")}
+            for r in t["new_replies"]
+        ],
+    )
 
 
 def t_ed_updates(args):
@@ -817,7 +843,8 @@ def t_ed_thread(args):
             note = "[注意：Ed 上已经看不到这个帖子了（被删除或改成私密），下面是库里的旧副本]\n\n"
         args = dict(args, thread=str(tid))
     t = edquery.get_thread(conn, args["thread"])
-    return _clip(note + edquery.thread_markdown(t), min(int(args.get("max_chars", 30000)), 100000),
+    wrapped = wrap_untrusted(edquery.thread_markdown(t), source="ed_thread")
+    return _clip(note + wrapped, min(int(args.get("max_chars", 30000)), 100000),
                  int(args.get("offset", 0)))
 
 
@@ -891,6 +918,8 @@ TOOLS = {
                         "offset": (I, False), "max_chars": (I, False)}),
     "export_ed_lessons": (t_ed_export, "把一门课已同步的 Ed Lessons 课件按周打包成 zip，存到用户电脑的“下载”文件夹；用户要整门课课件时用。返回 zip 路径。",
                           {"course": (S, True), "module": (S, False)}, False),
+    "get_unit_context_pack": (t_context_pack, "按 Token 预算聚合单门课的作业、Ed 教师答疑和课件片段，返回带来源与省略明细的 XML Context Pack。",
+                              {"course": (S, True), "query": (S, True), "budget": (I, False), "assignment_id": (I, False)}),
 }
 
 # Old public names still work for tools/call, but tools/list exposes only the consistent names above.
@@ -972,6 +1001,10 @@ PARAM_HELP = {
     ("get_ed_lessons", "max_chars"): "最大字符数，默认30000，最高100000",
     ("export_ed_lessons", "course"): "课程号，如 FIT2109",
     ("export_ed_lessons", "module"): "只打包某个模块，如 Week 3",
+    ("get_unit_context_pack", "course"): "课程号，如 FIT2102",
+    ("get_unit_context_pack", "query"): "问题或任务关键词",
+    ("get_unit_context_pack", "budget"): "预算上限（400–32000，默认2000，预留10%余量）",
+    ("get_unit_context_pack", "assignment_id"): "可选作业 cmid；优先整段纳入该作业信息",
     ("start_school_service_setup", "service"): "gmail=学校邮箱，attendance=考勤",
     ("start_school_service_setup", "read_only"): "true=邮箱只读，不让 AI 起草或改标签",
     ("get_gmail_inbox_todo", "days"): "最近几天，默认7",

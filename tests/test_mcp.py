@@ -99,7 +99,8 @@ def test_catalog_stays_small():
     # 1.7.0 加了 export_ed_lessons（整门课 Ed 课件打包），不用 Ed 的人不列
     # 1.16.0 list_files 加了 skipped、sync_monash_data 加了 get_skipped（列出并补下按设置没下载的文件），
     # 没有另开工具；list_files 去掉了一句重复的“返回……”说明抵掉一部分
-    assert len(tools) <= 20 and size <= 9350, (len(tools), size)
+    # 1.22.0 加了 get_unit_context_pack（按预算聚合单门课上下文，带 XML 边界与省略明细）
+    assert len(tools) <= 21 and size <= 9900, (len(tools), size)
     assert len(M.INSTRUCTIONS) <= 400
     enums = tools[[t["name"] for t in tools].index("search_ed_threads")]["inputSchema"]["properties"]["only"]["enum"]
     assert set(enums) == {"starred", "watching", "unseen", "mine", "unread_replies"}
