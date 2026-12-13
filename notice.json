@@ -1,6 +1,6 @@
 {
-  "version": "1.21.0",
+  "version": "1.23.1",
   "important": false,
-  "zh": "新增后台续期，AI 软件关着时 Moodle 也不会掉线，更新后运行 monash keepalive install 打开；以后有新版本，待办面板顶部会显示更新了什么",
-  "en": "New background keepalive keeps Moodle signed in while your AI app is closed. After updating, run monash keepalive install to turn it on. From now on the to-do panel shows what's new at the top when there's an update."
+  "zh": "新增 monash pack 按预算聚合课程上下文与 XML 不可信正文隔离、本地资料库一次性引导令牌鉴权，以及 OnTrack 远程授权范围与脱敏加固。",
+  "en": "Added monash pack budgeted context assembly with XML untrusted boundaries, one-time session bootstrap auth for the local library server, and hardened OnTrack scopes and token scrubbing."
 }
