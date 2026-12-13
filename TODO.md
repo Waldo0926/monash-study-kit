@@ -7,9 +7,9 @@
 - Issues: https://github.com/Waldo0926/monash-study-kit/issues
 - Architecture & ADRs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/adr/README.md`](docs/adr/README.md)
 - Security & reliability records: [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) · [`docs/read-reliability-audit-2026-11.md`](docs/read-reliability-audit-2026-11.md)
-- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.21.0`)
+- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.22.1`)
 
-## Shipped baseline (`v1.21.0`) / 已交付基线
+## Shipped baseline (`v1.22.1`) / 已交付基线
 
 - [x] Core Moodle & Ed read-only sync, local full-text search index, deadlines, grades, announcements, course exports, and selective download controls (`max_file_mb`, `skip_types`, shared sync lock)
 - [x] Local MCP server, interactive bilingual UI panels (to-do, lesson progress, quiz), and optional self-hosted remote MCP with OAuth/PKCE and per-client scopes
@@ -18,6 +18,7 @@
 - [x] Hermes Agent setup (`monash connect hermes`, `v1.19.0`) and Windows UTF-8 BOM config handling, resilient Claude Desktop config parsing, unsynced Ed warnings, and MCP `initialize` protocol version fallback (`v1.19.1`)
 - [x] Background Moodle keepalive as a system job (`monash keepalive install`, launchd on macOS, Task Scheduler on Windows, [ADR 0006](docs/adr/0006-system-keepalive-job.md), `v1.20.0`)
 - [x] Update notes from `notice.json` shown in the to-do panel banner, once a day by the AI, in the terminal and as a system notification from the keepalive job (`v1.21.0`)
+- [x] Token-budgeted unit context packing (`get_unit_context_pack` / `monash pack`), `<untrusted_content>` XML data boundaries with closing-tag escaping on forum, message, Ed, and Gmail bodies, and reproducible offline `content_index` retrieval benchmark (`scripts/benchmark_retrieval.py`) (`v1.22.0` to `v1.22.1`)
 - [x] Read reliability audit fixes (November 2026) and cross-platform CI (Linux/macOS/Windows, Python 3.10/3.13, wheel smoke test, `version-bump` guard)
 
 ## P1 — Security & verification / 安全与重点验收

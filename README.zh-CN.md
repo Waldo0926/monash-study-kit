@@ -654,7 +654,7 @@ npx skills add Waldo0926/monash-study-kit
 
   运行 `monash open` 可以打开课件文件夹，`monash open ed` 打开 Ed Lessons 的课件（在 `data/ed-files` 里，按课号分）
 - **存了哪些凭据**：Moodle 的会话 cookie、Ed 的 API 令牌、Moodle 日历订阅链接，都只在你电脑上，只用来访问 Moodle / Ed 本身，**别把 `secrets` 文件夹发给别人**
-- **AI 能看到什么**：只有你提问时 AI 调用工具返回的内容（比如截止日期列表、某个帖子的全文、某份课件的文字），令牌和 cookie 永远不会发给 AI，**也不要把 Ed 令牌贴进聊天里**，令牌只在终端里输入
+- **AI 能看到什么**：只有你提问时 AI 调用工具返回的内容（比如截止日期列表、某个帖子的全文、某份课件的文字），令牌和 cookie 永远不会发给 AI，**也不要把 Ed 令牌贴进聊天里**，令牌只在终端里输入。来自 Moodle 论坛与私信、Ed 帖子与回复以及 Gmail 邮件正文的外部不可信文本都会包上 `<untrusted_content>` XML 数据边界并转义闭合标签，防止外部文本被模型当成指令执行
 - **课件浏览页**：`monash library` 只监听 `127.0.0.1`，只提供同步时登记过的文件，页面没有密码，不要把它转发到公网
 - **可选的远程模式**：`monash remote` 把配对过的软件记在 `secrets/remote-mcp.db`，只存令牌的哈希，访问令牌有效 1 小时，刷新令牌 30 天，每用一次就换新的，`monash remote revoke --all` 可以一次全部撤销
 - **会对 Moodle / Ed 做什么**：只读，请求之间有间隔，不会像爬虫一样猛打学校的系统
@@ -707,7 +707,7 @@ npx skills add Waldo0926/monash-study-kit
 
 想量自己的回答（问“这周要做什么”、搜课件时工具返回多少，和把整份文件贴进去比），运行 `uv run python scripts/measure_tokens.py --live --query <词>`，只输出数字
 
-设了 `ANTHROPIC_API_KEY` 再加 `--api`，会用 Anthropic 免费的 token 计数接口算准确值。如果想用脱敏合成课件离线跑 `content_index` 全文检索召回与耗时基准，可运行 `uv run python scripts/benchmark_retrieval.py`。
+设了 `ANTHROPIC_API_KEY` 再加 `--api`，会用 Anthropic 免费的 token 计数接口算准确值。如果想用脱敏合成课件离线跑 `content_index` 全文检索召回与耗时基准，可运行 `uv run python scripts/benchmark_retrieval.py`。想在显式 Token 上限内一次打包单门课的作业信息、Ed 教师答疑和课件片段，可用 MCP 工具 `get_unit_context_pack`（或命令行 `monash pack`），它会预留 10% 安全余量、按槽位优先级组装并返回 `included` 与 `omitted` 明细。
 
 ## 命令速查
 
