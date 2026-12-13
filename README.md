@@ -545,7 +545,7 @@ What the answers cost, measured on one student's real data (4 Moodle units, 3 Ed
 
 "Pasting the files instead" is the full text of every file the search hit. Searching first costs about 10% of that.
 
-To measure your own answers (what a "what's due this week" or a course-file search returns, compared with pasting the whole files), run `uv run python scripts/measure_tokens.py --live --query <word>`. It prints only numbers. With `ANTHROPIC_API_KEY` set, `--api` uses Anthropic's free token-counting endpoint for exact counts.
+To measure your own answers (what a "what's due this week" or a course-file search returns, compared with pasting the whole files), run `uv run python scripts/measure_tokens.py --live --query <word>`. It prints only numbers. With `ANTHROPIC_API_KEY` set, `--api` uses Anthropic's free token-counting endpoint for exact counts. To benchmark local `content_index` full-text search offline against synthetic fixtures, run `uv run python scripts/benchmark_retrieval.py`.
 
 ## Command reference
 
@@ -561,6 +561,7 @@ You can also query directly in the terminal without any AI:
 | `monash due [FIT2102]` | Deadlines |
 | `monash changes [--days 7]` | What changed in your units: files, assignment instructions, deadline times, staff replies |
 | `monash grep "monad" [FIT2102]` | Full-text search over course files, course-notes sites, Ed lesson pages and recording transcripts (with page numbers / timestamps) |
+| `monash pack FIT2102 "fmap" [--budget 2000] [--assignment <cmid>]` | Build a token-budgeted XML context pack combining assignment metadata, Ed staff replies and material chunks (`get_unit_context_pack` in MCP) |
 | `monash sync [--retry-failed]` | Sync now; `--retry-failed` retries only what failed last time |
 | `monash sync --videos` / `--max-mb N` / `--skip-types a,b` | One sync with different download choices, see [Choose what gets downloaded](#choose-what-gets-downloaded) |
 | `monash skipped [FIT2102] [--get 3 7\|all] [--videos]` | Files left out by the size limit, kinds or videos setting; `--get` downloads the ones you pick |

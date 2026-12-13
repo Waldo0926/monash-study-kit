@@ -1013,6 +1013,23 @@ def cmd_grep(args):
         print(f"[{h['course'] or '?'}] {h['title']}  @ {where}\n    {h['snippet']}\n")
 
 
+def cmd_pack(args):
+    from . import context_pack
+    pack = context_pack.build_context_pack(
+        args.course,
+        args.query,
+        token_budget=args.budget,
+        assignment_id=args.assignment,
+    )
+    if want_json(args):
+        return emit_json(pack)
+    print(pack["pack"])
+    print(
+        f"\n# tokens={pack['token_estimate']}/{pack['safe_budget']} "
+        f"(budget={pack['budget']}, included={len(pack['included'])}, omitted={len(pack['omitted'])})"
+    )
+
+
 def cmd_m_overview(args):
     client, con = MoodleClient(), db_connect()
     left = client.time_remaining()
@@ -1287,6 +1304,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("course", nargs="?"); p.add_argument("--days", type=int, default=14)
     p = cmd(sub, "grep", cmd_grep, json_flag=True, help="全文搜课件和字幕稿")
     p.add_argument("query"); p.add_argument("course", nargs="?"); p.add_argument("--limit", type=int, default=15)
+    p = cmd(sub, "pack", cmd_pack, json_flag=True, help="按 Token 预算组装课程上下文包")
+    p.add_argument("course", help="课程号，如 FIT2102")
+    p.add_argument("query", help="问题或任务关键词")
+    p.add_argument("--budget", type=int, default=2000, help="Token 预算（400–32000，默认2000）")
+    p.add_argument("--assignment", type=int, help="可选作业活动 cmid")
     p = cmd(sub, "export", cmd_export, json_flag=True, help="导出一门课的课程资料（Moodle + Ed Lessons，附索引）")
     p.add_argument("course", help="课号，如 FIT1043")
     p.add_argument("--to", help="保存到哪个文件夹（不写就弹窗选，默认上次选的或“下载”）")

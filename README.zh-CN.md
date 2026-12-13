@@ -707,7 +707,7 @@ npx skills add Waldo0926/monash-study-kit
 
 想量自己的回答（问“这周要做什么”、搜课件时工具返回多少，和把整份文件贴进去比），运行 `uv run python scripts/measure_tokens.py --live --query <词>`，只输出数字
 
-设了 `ANTHROPIC_API_KEY` 再加 `--api`，会用 Anthropic 免费的 token 计数接口算准确值
+设了 `ANTHROPIC_API_KEY` 再加 `--api`，会用 Anthropic 免费的 token 计数接口算准确值。如果想用脱敏合成课件离线跑 `content_index` 全文检索召回与耗时基准，可运行 `uv run python scripts/benchmark_retrieval.py`。
 
 ## 命令速查
 
@@ -723,6 +723,7 @@ npx skills add Waldo0926/monash-study-kit
 | `monash due [FIT2102]` | 截止日期 |
 | `monash changes [--days 7]` | 课程有什么变化：文件、作业说明、截止时间、老师的新回复 |
 | `monash grep "monad" [FIT2102]` | 全文搜课件、课程笔记网页、Ed Lessons 正文、录播字幕稿（带页码/时间戳） |
+| `monash pack FIT2102 "fmap" [--budget 2000] [--assignment <cmid>]` | 按 Token 预算组装单门课上下文包，合并作业、Ed 教师答疑与课件片段（MCP 里对应 `get_unit_context_pack`） |
 | `monash sync [--retry-failed]` | 立刻同步；`--retry-failed` 只重试上次失败的部分 |
 | `monash sync --videos` / `--max-mb N` / `--skip-types a,b` | 这一次按别的规则下载，见[选择下载哪些文件](#选择下载哪些文件) |
 | `monash skipped [FIT2102] [--get 3 7\|all] [--videos]` | 因为大小上限、排除的类型或录像设置没下载的文件；`--get` 补下挑中的 |

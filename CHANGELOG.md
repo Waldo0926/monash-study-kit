@@ -2,6 +2,12 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.22.0
+
+- New `get_unit_context_pack` MCP tool and `monash pack <course> <query>` CLI command: assembles assignment metadata, Ed staff/endorsed replies, and matching course-material chunks under a token budget with a 10% safety margin, slot priorities, atomic item preservation, duplicate removal, and explicit `included`/`omitted` accounting (`src/monash_study_kit/context_pack.py`).
+- Explicit `<untrusted_content ...>` XML data-boundary wrapping with closing-tag escaping (`src/monash_study_kit/untrusted.py`) on untrusted third-party bodies returned by `search_moodle_forum`, `get_moodle_messages`, `read_ed_thread`, `list_ed_updates`, and `read_gmail_cached_thread`.
+- Reproducible offline retrieval benchmark (`scripts/benchmark_retrieval.py`) measuring `content_index` Recall@5, MRR, and P50/P95 search latency over synthetic multi-format fixtures, with optional `--json-out` and `--md-out` reports.
+
 ## 1.21.1
 
 - The OnTrack examples in `monash help`, the MCP tool hint, the agent skill and both READMEs use FIT2115 instead of FIT2004, which is no longer offered.

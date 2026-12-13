@@ -330,7 +330,7 @@ def test_remote_catalog_and_dispatch_never_open_login_or_sync(server):
     auth = {"Authorization": "Bearer " + tok["access_token"]}
     _, _, reply = req(base + "/mcp", "POST", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, auth)
     tools = reply["result"]["tools"]
-    assert len(tools) == 16 and all(t["annotations"]["readOnlyHint"] for t in tools)
+    assert len(tools) == 17 and all(t["annotations"]["readOnlyHint"] for t in tools)
     assert all(t["securitySchemes"] == [{"type": "oauth2", "scopes": ["monash"]}] for t in tools)
     for name in ("start_monash_login", "monash_login", "sync_monash_data", "monash_sync"):
         _, _, reply = req(base + "/mcp", "POST", {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
