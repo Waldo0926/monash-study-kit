@@ -2,6 +2,12 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.23.2
+
+- Modularised `ontrack.py` into focused transport (`ontrack_http.py`), parser (`ontrack_parser.py`), action (`ontrack_actions.py`), and client/auth facade (`ontrack.py`) modules while preserving all existing imports and public behaviour.
+- Split `cli.py` client wiring/update/uninstall commands into `cli_manage.py` and Moodle CLI handlers into `cli_moodle.py`, and moved static MCP tool instructions/schemas into `mcp_catalog.py`.
+- Trimmed `README.md` and `README.zh-CN.md` into focused bilingual landing pages linking out to the full documentation site (`docs.secureview.tech`), and documented the installed-app OAuth threat model, custom client override, and rotation workflow for `google_client.json` in `docs/security.md`.
+
 ## 1.23.1
 
 - Added `ontrack.read` and `ontrack.write` to `SCOPES` in `src/monash_study_kit/remote.py` so OAuth metadata and explicit scope requests cover OnTrack remote grants consistently (`#69`).

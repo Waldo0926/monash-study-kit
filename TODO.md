@@ -7,9 +7,9 @@
 - Issues: https://github.com/Waldo0926/monash-study-kit/issues
 - Architecture & ADRs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/adr/README.md`](docs/adr/README.md)
 - Security & reliability records: [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) · [`docs/read-reliability-audit-2026-11.md`](docs/read-reliability-audit-2026-11.md)
-- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.23.1`)
+- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.23.2`)
 
-## Shipped baseline (`v1.23.1`) / 已交付基线
+## Shipped baseline (`v1.23.2`) / 已交付基线
 
 - [x] Core Moodle & Ed read-only sync, local full-text search index, deadlines, grades, announcements, course exports, and selective download controls (`max_file_mb`, `skip_types`, shared sync lock)
 - [x] Local MCP server, interactive bilingual UI panels (to-do, lesson progress, quiz), and optional self-hosted remote MCP with OAuth/PKCE and per-client scopes
@@ -21,6 +21,7 @@
 - [x] Token-budgeted unit context packing (`get_unit_context_pack` / `monash pack`), `<untrusted_content>` XML data boundaries with closing-tag escaping on forum, message, Ed, and Gmail bodies, and reproducible offline `content_index` retrieval benchmark (`scripts/benchmark_retrieval.py`) (`v1.22.0` to `v1.22.1`)
 - [x] One-time 5-minute bootstrap link (`HttpOnly; SameSite=Strict` session cookie exchange) protecting the loopback `monash library` page (`v1.23.0`)
 - [x] Read reliability audit fixes (November 2026) and cross-platform CI (Linux/macOS/Windows, Python 3.10/3.13, wheel smoke test, `version-bump` guard)
+- [x] Modularised `ontrack.py`, `cli.py`, and `mcp_server.py` into single-responsibility modules, trimmed `README.md`/`README.zh-CN.md` into bilingual landing pages linking to `docs.secureview.tech`, and documented the bundled Google desktop OAuth client threat model & rotation workflow in `docs/security.md` (`v1.23.2`)
 
 ## P1 — Security & verification / 安全与重点验收
 

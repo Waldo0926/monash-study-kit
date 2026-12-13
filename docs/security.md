@@ -224,6 +224,16 @@ Unscrubbed errors from crashed and network checks were gap G5 and are fixed.
 
 - GitHub Actions are pinned by commit SHA in both workflows (the tag is kept as a comment), so a moved tag can't change what the release job runs. Updating an action means looking up the new SHA by hand.
 
+## 11. Bundled Google desktop OAuth client
+
+**Risk.** `src/monash_study_kit/google_client.json` is committed in the public repository with an `installed` OAuth `client_id` and `client_secret` so `monash gmail login` and `monash attendance` can open a loopback sign-in flow without requiring every student to register a Google Cloud project first.
+
+**What the threat model actually is.**
+- Per Google's Installed App OAuth model (RFC 8252), desktop/CLI clients distributed to end users cannot keep a `client_secret` confidential; Google treats that string as non-secret client identification, not as an authentication secret.
+- Possessing `google_client.json` gives **no access** to any user's Gmail, Drive, or Google account; a token is issued only after interactive browser consent on `http://localhost` by an explicit Google user and stored locally under `SECRETS_DIR` with `0600` permissions.
+- The actual abuse boundary is shared-project quota and consent-screen reputation: if third-party misuse exhausts the shared GCP project's quota, other users' interactive logins could fail until rotated.
+- **Custom override & rotation.** Any user can bypass the bundled file with `monash gmail login --client /path/to/own-client.json` (`tests/test_student_tools.py::test_cli_gmail_login_uses_bundled_or_custom_oauth_client`). If the bundled client is abused or revoked, rotating the GCP OAuth client and publishing a patch release restores default onboarding without touching any stored user tokens.
+
 ## Found and fixed in 1.1.0
 
 | # | Gap | What changed | Test (`tests/test_security.py::`) |
@@ -253,8 +263,8 @@ From the repo root:
 
 ```sh
 # all tests, including the ones written for this review
-/tmp/claude-0/msvenv/bin/python -m pytest -q
-/tmp/claude-0/msvenv/bin/python -m pytest -q tests/test_security.py
+uv run pytest -q
+uv run pytest -q tests/test_security.py
 
 # lint (same as CI)
 uvx ruff@0.6.9 check src tests scripts
