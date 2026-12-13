@@ -7,9 +7,9 @@
 - Issues: https://github.com/Waldo0926/monash-study-kit/issues
 - Architecture & ADRs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/adr/README.md`](docs/adr/README.md)
 - Security & reliability records: [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) · [`docs/read-reliability-audit-2026-11.md`](docs/read-reliability-audit-2026-11.md)
-- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.23.0`)
+- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.23.1`)
 
-## Shipped baseline (`v1.23.0`) / 已交付基线
+## Shipped baseline (`v1.23.1`) / 已交付基线
 
 - [x] Core Moodle & Ed read-only sync, local full-text search index, deadlines, grades, announcements, course exports, and selective download controls (`max_file_mb`, `skip_types`, shared sync lock)
 - [x] Local MCP server, interactive bilingual UI panels (to-do, lesson progress, quiz), and optional self-hosted remote MCP with OAuth/PKCE and per-client scopes
@@ -24,11 +24,11 @@
 
 ## P1 — Security & verification / 安全与重点验收
 
-- [ ] [#69](https://github.com/Waldo0926/monash-study-kit/issues/69) Work through the security verification checklist in [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) (remote MCP OAuth/PKCE, confirmation tickets, per-client scope isolation, `monash doctor` scrubbing, and v1.18 OnTrack opt-in write gates) and record evidence / 完成远程 MCP、二次确认与可选模块的安全核验清单并沉淀实测证据
+- [x] [#69](https://github.com/Waldo0926/monash-study-kit/issues/69) Work through the security verification checklist in [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) (remote MCP OAuth/PKCE, confirmation tickets, per-client scope isolation, `monash doctor` scrubbing, and v1.18 OnTrack opt-in write gates) and record evidence / 完成远程 MCP、二次确认与可选模块的安全核验清单并沉淀实测证据
 
 ## P2 — Hardening & coverage / 健壮性与测试加固
 
-- [ ] [#70](https://github.com/Waldo0926/monash-study-kit/issues/70) Expand scrubbed synthetic fixture coverage and cross-platform verification for OnTrack (`v1.18`) task layouts, refresh-cookie renewal, and fail-closed confirmation previews / 补充 OnTrack 脱敏夹具测试与跨平台验证
+- [x] [#70](https://github.com/Waldo0926/monash-study-kit/issues/70) Expand scrubbed synthetic fixture coverage and cross-platform verification for OnTrack (`v1.18`) task layouts, refresh-cookie renewal, and fail-closed confirmation previews / 补充 OnTrack 脱敏夹具测试与跨平台验证
 
 ## Explicitly out of scope / 明确边界
 

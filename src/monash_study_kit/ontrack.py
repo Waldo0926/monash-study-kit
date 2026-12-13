@@ -1788,10 +1788,7 @@ def read_task_sheet_markdown(
     if cache_pdf:
         target_dir = SHEETS_DIR / _safe_filename(unit_code)
         ensure_private_dir(target_dir)
-        saved_path = target_dir / filename
-        tmp = saved_path.with_suffix(".pdf.tmp")
-        tmp.write_bytes(pdf_bytes)
-        os.replace(tmp, saved_path)
+        saved_path = save_download(target_dir / filename, pdf_bytes, force=True)
         pages = textextract.pdf_pages(saved_path)
     else:
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
