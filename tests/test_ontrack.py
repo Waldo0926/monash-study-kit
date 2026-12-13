@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from monash_study_kit import cli, doctor, help_menu, ontrack, remote, semester, student_tools, todo
+from monash_study_kit import cli, doctor, help_menu, ontrack, remote, semester, service_actions, student_tools, todo
 from monash_study_kit import mcp_server as M
 
 
@@ -657,3 +657,342 @@ def test_doctor_and_help_cover_ontrack_safely(isolated_ontrack, monkeypatch):
 
     helped = help_menu.render(cli=True, settings={"ontrack_enabled": True})
     assert "OnTrack / Doubtfire" in helped and "monash ontrack tasks" in helped
+
+
+def test_task_sheet_edge_cases_and_atomic_cache(isolated_ontrack, monkeypatch):
+    # 非 PDF 响应或魔数不符被拒绝
+    monkeypatch.setattr(
+        ontrack._opener,
+        "open",
+        lambda req, timeout: FakeResp(200, b"<html>error</html>", {"Content-Type": "text/html"}),
+    )
+    cl = ontrack.OnTrackClient(
+        session={"base_url": "https://ontrack.example.edu", "username": "alice", "access_token": "tok", "provenance": "environment"},
+        delay=0,
+    )
+    with pytest.raises(ontrack.OnTrackError, match="有效的 PDF"):
+        cl.download_task_sheet(7, 11)
+
+    # _response_filename 处理 RFC 5987 与路径穿越，_safe_filename 处理 Windows 保留名
+    assert ontrack._response_filename("attachment; filename*=UTF-8''%E4%BB%BB%E5%8A%A1%201.pdf") == "任务 1.pdf"
+    assert ontrack._response_filename('attachment; filename="../../evil.pdf"') == "evil.pdf"
+    assert ontrack._safe_filename("CON.pdf").startswith("_CON")
+    assert ontrack._safe_filename("a:b/c?d*e.pdf") == "a_b_c_d_e.pdf"
+
+    # 扫描件（无提取文字）、跳过空白页、不缓存与原子缓存清理临时文件
+    class SheetClient(FakeClient):
+        def unit(self, uid):
+            raw = _sample_unit()
+            raw["task_definitions"][0]["name"] = "CON"
+            return ontrack.parse_unit(raw)
+
+    fake = SheetClient()
+    monkeypatch.setattr(ontrack.textextract, "pdf_pages", lambda path: ["", "   "])
+    scanned = ontrack.read_task_sheet_markdown(fake, "FIT2004", "1.1P", cache_pdf=False)
+    assert scanned["cached_path"] is None
+    assert "未能从该 PDF 提取文字" in scanned["markdown"]
+    assert not list(isolated_ontrack.rglob("*.pdf"))
+
+    monkeypatch.setattr(ontrack.textextract, "pdf_pages", lambda path: ["First page", "   ", "Third page"])
+    cached = ontrack.read_task_sheet_markdown(fake, "FIT2004", "1.1P", cache_pdf=True)
+    assert cached["cached_path"] is not None
+    assert "## Page 1" in cached["markdown"] and "## Page 2" not in cached["markdown"] and "## Page 3" in cached["markdown"]
+    sheet_dir = ontrack.SHEETS_DIR / "FIT2004"
+    assert [p.name for p in sheet_dir.iterdir()] == ["FIT2004-1.1P.pdf"]
+
+    # 无任务书的任务直接报错；MCP 分页正确截断并提示 offset
+    with pytest.raises(ontrack.OnTrackError, match="没有任务书"):
+        ontrack.read_task_sheet_markdown(fake, "FIT2004", "0.1P")
+
+    monkeypatch.setattr(ontrack, "OnTrackClient", lambda *a, **k: fake)
+    monkeypatch.setattr(M, "load_settings", lambda: {"ontrack_enabled": True})
+    page1 = json.loads(
+        _rpc("tools/call", {"name": "ontrack_task_sheet", "arguments": {"unit": "FIT2004", "task": "1.1P", "offset": 0, "max_chars": 20}})["result"]["content"][0]["text"]
+    )
+    assert "offset=20" in page1["markdown"]
+
+
+def test_unread_comments_and_chat_edge_cases(isolated_ontrack, monkeypatch, capsys):
+    FakeClient.writes = []
+
+    class MultiUnreadClient(FakeClient):
+        def project(self, pid):
+            raw = _sample_project()
+            raw["tasks"][0]["num_new_comments"] = 1
+            raw["tasks"][1]["num_new_comments"] = None
+            raw["tasks"][2]["num_new_comments"] = 4
+            return ontrack.parse_project(raw)
+
+    monkeypatch.setattr(ontrack, "load_settings", lambda: {"ontrack_enabled": True})
+    monkeypatch.setattr(ontrack, "OnTrackClient", MultiUnreadClient)
+
+    chats = ontrack.list_chats(MultiUnreadClient(), "FIT2004")
+    assert FakeClient.writes == []
+    assert {c["task"]: c["unread_comments"] for c in chats} == {"0.1P": 0, "1.1P": 1, "2.1C": 4}
+
+    ontrack.sync(MultiUnreadClient())
+    summary = ontrack.todo_summary(days=7, today=date(2026, 10, 10))
+    assert [(x["task"], x["unread_comments"]) for x in summary["unread_chats"]] == [("2.1C", 4), ("1.1P", 1)]
+
+    # parse_task_comment 校验可选字段和缺失时间戳
+    parsed = ontrack.parse_task_comment({
+        "id": 21,
+        "comment": "Please check appendix",
+        "has_attachment": True,
+        "type": "discussion",
+        "is_new": False,
+        "reply_to_id": 20,
+        "status": "open",
+        "author": {"id": 2, "first_name": "Tutor", "last_name": "Lee", "email": "tutor@example.edu"},
+        "recipient": {"id": 1, "first_name": "Alice", "last_name": "W", "email": "alice@example.edu"},
+        "created_at": "2026-10-09T10:00:00Z",
+        "recipient_read_time": None,
+    })
+    assert parsed["reply_to_id"] == 20 and parsed["has_attachment"] is True and parsed["status"] == "open"
+    with pytest.raises(ontrack.OnTrackError, match="created_at"):
+        ontrack.parse_task_comment({
+            "id": 22,
+            "comment": "x",
+            "type": "text",
+            "author": {"id": 2, "first_name": "T", "last_name": "L", "email": "t@example.edu"},
+            "recipient": {"id": 1, "first_name": "A", "last_name": "W", "email": "a@example.edu"},
+            "created_at": None,
+        })
+
+    # CLI chats 读取单任务评论：--dry-run、交互取消、--confirm 均严格按预期工作
+    assert cli.main(["ontrack", "chats", "FIT2004", "1.1P", "--dry-run", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["marks_read"] is True
+    assert FakeClient.writes == []
+
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda *a: "n")
+    assert cli.main(["ontrack", "chats", "FIT2004", "1.1P"]) == 130
+    capsys.readouterr()
+    assert FakeClient.writes == []
+
+    assert cli.main(["ontrack", "chats", "FIT2004", "1.1P", "--confirm", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)[0]["comment"] == "Nice work!"
+    assert FakeClient.writes == [("chat_read", 42, 11)]
+
+
+def test_refresh_cookie_renewal_and_http_retry_edge_cases(isolated_ontrack, monkeypatch):
+    base = "https://ontrack.example.edu"
+    monkeypatch.setattr(ontrack, "load_settings", lambda: {"ontrack_url": base, "auto_relogin": False})
+
+    # filter_applicable_cookies 拒绝明文 http 的 secure Cookie 并校验 ISO 过期时间
+    now = datetime(2026, 10, 10, 12, 0, tzinfo=timezone.utc)
+    http_cookies = ontrack.filter_applicable_cookies([
+        {"name": "refresh_token", "value": "sec", "domain": "127.0.0.1", "secure": True},
+        {"name": "refresh_token", "value": "iso-ok", "domain": "127.0.0.1", "expires": "2026-10-11T00:00:00Z"},
+        {"name": "refresh_token", "value": "iso-old", "domain": "127.0.0.1", "expires": "2026-10-10T11:59:00Z"},
+    ], "http://127.0.0.1:8080", now)
+    assert [(c["name"], c["value"]) for c in http_cookies] == [("refresh_token", "iso-ok")]
+
+    # 1. 服务端返回另一个用户的令牌 -> fail closed，不覆盖本地会话
+    orig_exchange = ontrack.exchange_refresh_cookies
+    ontrack.save_stored_session({
+        "base_url": base,
+        "username": "alice",
+        "access_token": "old-tok",
+        "auth_token_expiry": _past_iso(5),
+        "provenance": "browser",
+        "refresh_cookies": [{"name": "refresh_token", "value": "rt-1", "domain": "ontrack.example.edu", "path": "/"}],
+    })
+    monkeypatch.setattr(ontrack, "exchange_refresh_cookies", lambda *a, **kw: {
+        "base_url": base, "username": "bob", "access_token": "bob-tok",
+        "auth_token_expiry": _future_iso(15), "provenance": "browser",
+    })
+    with pytest.raises(ontrack.OnTrackAuthError, match="另一个账号"):
+        ontrack.resolve_session()
+    assert ontrack.load_stored_session(base)["username"] == "alice"
+
+    # 2. exchange 遇到 500 瞬时故障时保留 refresh_cookies；遇到 401/null 时才剥离
+    monkeypatch.setattr(ontrack, "exchange_refresh_cookies", orig_exchange)
+    monkeypatch.setattr(
+        ontrack._opener,
+        "open",
+        lambda req, timeout: FakeResp(500, b'{"error":"upstream down"}'),
+    )
+    with pytest.raises(ontrack.OnTrackError, match="HTTP 500"):
+        ontrack.resolve_session()
+    assert ontrack.load_stored_session(base).get("refresh_cookies")
+
+    monkeypatch.setattr(
+        ontrack._opener,
+        "open",
+        lambda req, timeout: FakeResp(200, json.dumps({
+            "auth_token": "expired-new",
+            "auth_token_expiry": _past_iso(1),
+            "user": {"username": "alice"},
+        }).encode()),
+    )
+    with pytest.raises(ontrack.OnTrackAuthError, match="已过期"):
+        ontrack.exchange_refresh_cookies(base, [{"name": "refresh_token", "value": "rt-1"}])
+
+    # 3. 访问令牌在 RENEW_MARGIN_SECONDS 内但仍未过期，即使刷新被拒也继续用完剩余时间
+    ontrack.save_stored_session({
+        "base_url": base,
+        "username": "alice",
+        "access_token": "almost-due",
+        "auth_token_expiry": _future_iso(1),
+        "provenance": "browser",
+        "refresh_cookies": [{"name": "refresh_token", "value": "rt-dead", "domain": "ontrack.example.edu", "path": "/"}],
+    })
+    monkeypatch.setattr(ontrack, "exchange_refresh_cookies", lambda *a, **kw: None)
+    sess = ontrack.resolve_session()
+    assert sess["access_token"] == "almost-due"
+    assert "refresh_cookies" not in ontrack.load_stored_session(base)
+
+    # 4. GET 401 自动续期并重放一次，POST/PUT 401 绝不自动重试写请求
+    calls = []
+    def fake_resolve(base_url=None, *, force_refresh=False, rejected_token=None, allow_headless_browser=True):
+        return {"base_url": base, "username": "alice", "access_token": "renewed-tok", "provenance": "browser"}
+
+    def fake_send(req, timeout):
+        calls.append((req.get_method(), req.unredirected_hdrs.get("Auth-token")))
+        if len(calls) == 1:
+            return FakeResp(401, b"{}")
+        return FakeResp(200, b"[]")
+
+    monkeypatch.setattr(ontrack, "resolve_session", fake_resolve)
+    monkeypatch.setattr(ontrack._opener, "open", fake_send)
+    cl = ontrack.OnTrackClient(
+        session={"base_url": base, "username": "alice", "access_token": "stale-tok", "provenance": "browser"},
+        delay=0,
+    )
+    assert cl.projects() == []
+    assert calls == [("GET", "stale-tok"), ("GET", "renewed-tok")]
+
+    write_calls = []
+    def fake_write_send(req, timeout):
+        write_calls.append(req.get_method())
+        return FakeResp(401, b"{}")
+
+    monkeypatch.setattr(ontrack._opener, "open", fake_write_send)
+    with pytest.raises(ontrack.OnTrackAuthError):
+        cl.update_task_state(42, 11, "need_help")
+    assert write_calls == ["PUT"]
+
+
+def test_ontrack_write_gates_fail_closed(isolated_ontrack, monkeypatch, capsys, tmp_path):
+    FakeClient.writes = []
+    orig_client_cls = ontrack.OnTrackClient
+    monkeypatch.setattr(service_actions, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(ontrack, "OnTrackClient", FakeClient)
+    monkeypatch.setattr(M, "load_settings", lambda: {"ontrack_enabled": True, "ontrack_write_enabled": True})
+
+    # 准备阶段校验：非法状态、空消息、超长消息、不支持的操作均在 prepare 阶段拦截
+    for args in (
+        {"operation": "task_state", "unit": "FIT2004", "task": "1.1P", "state": "complete"},
+        {"operation": "chat_send", "unit": "FIT2004", "task": "1.1P", "message": "   "},
+        {"operation": "chat_send", "unit": "FIT2004", "task": "1.1P", "message": "x" * 4096},
+        {"operation": "submit", "unit": "FIT2004", "task": "1.1P"},
+    ):
+        err = _rpc("tools/call", {"name": "ontrack_prepare_action", "arguments": args})["result"]
+        assert err["isError"]
+    assert FakeClient.writes == []
+
+    # 过期凭据、篡改摘要、跨客户端执行均失败关闭
+    prep = json.loads(
+        _rpc("tools/call", {
+            "name": "ontrack_prepare_action",
+            "arguments": {"operation": "task_state", "unit": "FIT2004", "task": "1.1P", "state": "need_help"},
+        })["result"]["content"][0]["text"]
+    )
+    bad_digest = _rpc("tools/call", {
+        "name": "execute_student_action",
+        "arguments": {"action_id": prep["action_id"], "review_digest": "f" * 64, "user_confirmed": True},
+    })["result"]
+    assert bad_digest["isError"] and FakeClient.writes == []
+
+    cross_client = remote.handle_remote(
+        {"id": 1, "method": "tools/call", "params": {
+            "name": "execute_student_action",
+            "arguments": {"action_id": prep["action_id"], "review_digest": prep["review_digest"], "user_confirmed": True},
+        }},
+        frozenset({"monash", "ontrack.write"}),
+        "remote-client-b",
+    )["result"]
+    assert cross_client["isError"] and FakeClient.writes == []
+
+    con = service_actions.connect()
+    con.execute("UPDATE actions SET expires=1 WHERE id=?", (prep["action_id"],))
+    con.commit()
+    con.close()
+    expired = _rpc("tools/call", {
+        "name": "execute_student_action",
+        "arguments": {"action_id": prep["action_id"], "review_digest": prep["review_digest"], "user_confirmed": True},
+    })["result"]
+    assert expired["isError"] and FakeClient.writes == []
+
+    # 账号在预览后变更 -> 拒绝执行（state='rejected'），不触及上游
+    prep2 = json.loads(
+        _rpc("tools/call", {
+            "name": "ontrack_prepare_action",
+            "arguments": {"operation": "chat_send", "unit": "FIT2004", "task": "1.1P", "message": "Hello"},
+        })["result"]["content"][0]["text"]
+    )
+    class SwitchedClient(FakeClient):
+        session = {"base_url": "https://ontrack.example.edu", "username": "other-student", "access_token": "tok"}
+    monkeypatch.setattr(ontrack, "OnTrackClient", SwitchedClient)
+    rejected = _rpc("tools/call", {
+        "name": "execute_student_action",
+        "arguments": {"action_id": prep2["action_id"], "review_digest": prep2["review_digest"], "user_confirmed": True},
+    })["result"]
+    assert rejected["isError"] and FakeClient.writes == []
+    con = service_actions.connect()
+    assert con.execute("SELECT state FROM actions WHERE id=?", (prep2["action_id"],)).fetchone()["state"] == "rejected"
+    con.close()
+
+    # 上游抛错进入 unknown 状态后，重放不得再次写入
+    monkeypatch.setattr(ontrack, "OnTrackClient", FakeClient)
+    prep3 = json.loads(
+        _rpc("tools/call", {
+            "name": "ontrack_prepare_action",
+            "arguments": {"operation": "chat_send", "unit": "FIT2004", "task": "1.1P", "message": "Retry check"},
+        })["result"]["content"][0]["text"]
+    )
+    attempts = []
+    def flaky_add(self, pid, td_id, msg):
+        attempts.append((pid, td_id, msg))
+        raise ontrack.OnTrackError("timeout")
+    monkeypatch.setattr(FakeClient, "add_task_comment", flaky_add)
+    failed = _rpc("tools/call", {
+        "name": "execute_student_action",
+        "arguments": {"action_id": prep3["action_id"], "review_digest": prep3["review_digest"], "user_confirmed": True},
+    })["result"]
+    assert failed["isError"] and len(attempts) == 1
+    replay = json.loads(
+        _rpc("tools/call", {
+            "name": "execute_student_action",
+            "arguments": {"action_id": prep3["action_id"], "review_digest": prep3["review_digest"], "user_confirmed": True},
+        })["result"]["content"][0]["text"]
+    )
+    assert replay["state"] == "unknown" and len(attempts) == 1
+
+    # CLI set / chat-send / submit 非交互无 --confirm 与交互输入 n 均失败关闭
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    assert cli.main(["ontrack", "set", "FIT2004", "1.1P", "need_help"]) == 1
+    assert cli.main(["ontrack", "chat-send", "FIT2004", "1.1P", "--message", "hi"]) == 1
+    pdf = tmp_path / "work.pdf"
+    pdf.write_bytes(b"%PDF-1.4 ok")
+    assert cli.main(["ontrack", "submit", "FIT2004", "1.1P", "--file", str(pdf)]) == 1
+    capsys.readouterr()
+
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda *a: "n")
+    assert cli.main(["ontrack", "chat-send", "FIT2004", "1.1P", "--message", "hi"]) == 130
+    capsys.readouterr()
+    assert FakeClient.writes == []
+
+    # submit 非 201 响应和超长备注失败关闭
+    assert cli.main(["ontrack", "submit", "FIT2004", "1.1P", "--file", str(pdf), "--comment", "c" * 4096, "--confirm"]) == 1
+    capsys.readouterr()
+    monkeypatch.setattr(ontrack, "OnTrackClient", orig_client_cls)
+    monkeypatch.setattr(ontrack._opener, "open", lambda req, timeout: FakeResp(200, b"{}"))
+    raw_cl = ontrack.OnTrackClient(
+        session={"base_url": "https://ontrack.example.edu", "username": "alice", "access_token": "tok", "provenance": "environment"},
+        delay=0,
+    )
+    with pytest.raises(ontrack.OnTrackError, match="预期 201"):
+        raw_cl.submit_task(42, 11, [{"key": "file0", "filename": "work.pdf", "content_type": "application/pdf", "bytes": b"ok"}])
