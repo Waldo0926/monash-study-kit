@@ -25,6 +25,17 @@ jobs:
       - name: CLI 能启动
         run: uv run monash --version
 
+  typecheck:
+    # mypy 只拦新增的类型错误：现有的按文件和错误类型记在 mypy-baseline.json。
+    # 只在一个平台上跑，版本和平台在 pyproject.toml 的 [tool.mypy] 里固定，基线才稳定
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+      - run: uv sync --python 3.12
+      - name: mypy（没有新增错误）
+        run: uv run --with mypy==2.4.1 python scripts/mypy_ratchet.py
+
   package:
     # 打出来的包装进一个干净的 venv 能不能用：只在仓库里 uv run 测不出漏打包的文件
     strategy:

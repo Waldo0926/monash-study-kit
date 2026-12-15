@@ -24,11 +24,12 @@ Repository rules for human and AI contributors working on `monash-study-kit`. Th
 uv sync
 uv run pytest -q
 uvx ruff@0.6.9 check src tests
+uv run --with mypy==2.4.1 python scripts/mypy_ratchet.py   # no new type errors; --update after fixing some
 uv build && uv run --no-project scripts/check_dist.py dist "$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/monash_study_kit/__init__.py)"
 ```
 
 - When experimenting locally, set `MONASH_KIT_HOME` to an empty directory so you do not touch your real student data folder.
-- CI (`.github/workflows/test.yml`) runs tests on Linux, macOS, and Windows across Python 3.10 and 3.13, checks `ruff`, builds wheels, and runs `scripts/smoke_test.py` in a clean venv.
+- CI (`.github/workflows/test.yml`) runs tests on Linux, macOS, and Windows across Python 3.10 and 3.13, checks `ruff`, runs mypy with a no-new-errors baseline (`scripts/mypy_ratchet.py`, `mypy-baseline.json`), builds wheels, and runs `scripts/smoke_test.py` in a clean venv.
 
 ## Project-status synchronization
 
