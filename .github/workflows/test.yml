@@ -45,14 +45,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
-      - name: 打包并检查内容
+      - name: 打包并检查内容（及可复现性）
         shell: bash
         run: |
           version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/monash_study_kit/__init__.py)
           echo "VERSION=$version" >> "$GITHUB_ENV"
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           uv build
-          uv run --no-project scripts/check_dist.py dist "$version"
+          uv run --no-project scripts/check_dist.py dist "$version" --verify-reproducible
       - name: 装进干净的 venv，跑 --version、help 和 MCP 握手
         shell: bash
         run: |

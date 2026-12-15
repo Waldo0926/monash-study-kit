@@ -47,9 +47,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
-      - run: uv build
-      - run: uv run --no-project scripts/check_dist.py dist "${{ needs.check.outputs.version }}"
+      - name: 可复现打包与校验
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          uv build
+          uv run --no-project scripts/check_dist.py dist "${{ needs.check.outputs.version }}" --verify-reproducible
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist
@@ -69,6 +74,8 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # release/v1
+        with:
+          attestations: true
 
   pypi-smoke:
     # 用户真正会做的事：从 PyPI 装，然后跑起来
@@ -110,6 +117,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ needs.check.outputs.version }}"
+          uv run --no-project scripts/check_dist.py dist "$v" --write-checksums dist/SHA256SUMS.txt
           awk -v h="## $v" '$0 == h {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
           printf '\nInstall: `uv tool install monash-study-kit` (PyPI: https://pypi.org/project/monash-study-kit/%s/)\n' "$v" >> notes.md
           gh release create "v$v" dist/* --title "v$v" --notes-file notes.md --verify-tag
