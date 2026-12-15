@@ -2,6 +2,11 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## Unreleased
+
+- Added `hypothesis>=6.100` to dev dependencies (`pyproject.toml`, zero runtime dependency changes) and added stateful `RuleBasedStateMachine` confirmation verification (`tests/test_action_state_machine.py`), prompt-injection red-team + filename/context-budget property tests (`tests/test_security_properties.py`), HTTP/JSON-RPC fault-injection tests (`tests/test_fault_injection.py`), and AST mutation checking (`scripts/mutation_check.py`).
+- Added `--verify-reproducible` and `--write-checksums` to `scripts/check_dist.py`, pinned `SOURCE_DATE_EPOCH` in `.github/workflows/test.yml` and `.github/workflows/release.yml`, enabled PyPI build attestations, and attached `SHA256SUMS.txt` to GitHub releases.
+
 ## 1.23.2
 
 - Modularised `ontrack.py` into focused transport (`ontrack_http.py`), parser (`ontrack_parser.py`), action (`ontrack_actions.py`), and client/auth facade (`ontrack.py`) modules while preserving all existing imports and public behaviour.
