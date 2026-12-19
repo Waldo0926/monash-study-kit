@@ -7,9 +7,9 @@
 - Issues: https://github.com/Waldo0926/monash-study-kit/issues
 - Architecture & ADRs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/adr/README.md`](docs/adr/README.md)
 - Security & reliability records: [`docs/SECURITY-REVIEW-1.5-SCOPE.md`](docs/SECURITY-REVIEW-1.5-SCOPE.md) · [`docs/read-reliability-audit-2026-11.md`](docs/read-reliability-audit-2026-11.md)
-- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.23.2`)
+- Shipped releases: [`CHANGELOG.md`](CHANGELOG.md) (current: `v1.23.3`)
 
-## Shipped baseline (`v1.23.2`) / 已交付基线
+## Shipped baseline (`v1.23.3`) / 已交付基线
 
 - [x] Core Moodle & Ed read-only sync, local full-text search index, deadlines, grades, announcements, course exports, and selective download controls (`max_file_mb`, `skip_types`, shared sync lock)
 - [x] Local MCP server, interactive bilingual UI panels (to-do, lesson progress, quiz), and optional self-hosted remote MCP with OAuth/PKCE and per-client scopes
