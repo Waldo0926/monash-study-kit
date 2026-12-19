@@ -6,7 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/monash-study-kit?style=for-the-badge&label=PyPI&color=0ea5e9)](https://pypi.org/project/monash-study-kit/)
 [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-16a34a?style=for-the-badge)](LICENSE)
 [![Moodle和Ed只读](https://img.shields.io/badge/Moodle%2FEd-%E5%8F%AA%E8%AF%BB-475569?style=for-the-badge)](#隐私和安全)
-[![文档](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-docs.secureview.tech-1e5eff?style=for-the-badge)](https://docs.secureview.tech/zh-cn/study-kit/)
+[![文档](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-docs.sxwen.com-1e5eff?style=for-the-badge)](https://docs.sxwen.com/zh-cn/study-kit/)
 
 [![CI](https://github.com/Waldo0926/monash-study-kit/actions/workflows/test.yml/badge.svg)](https://github.com/Waldo0926/monash-study-kit/actions/workflows/test.yml) [![Monash Study Kit MCP server quality badge on Glama](https://glama.ai/mcp/servers/Waldo0926/monash-study-kit/badges/score.svg)](https://glama.ai/mcp/servers/Waldo0926/monash-study-kit)
 
@@ -14,7 +14,7 @@
 
 本地优先的 **MCP 服务器与命令行工具**，把 Monash 的 **Moodle**、**Ed Discussion** 以及可选的 **OnTrack / Doubtfire** 接入 Claude Desktop、Claude Code、Codex、Cursor、VS Code、Windsurf、Gemini CLI 和 Hermes Agent。
 
-> 完整安装教程、全部命令说明、常见问题与 ChatGPT/远程接入指南请见 **[docs.secureview.tech/zh-cn/study-kit](https://docs.secureview.tech/zh-cn/study-kit/)**。
+> 完整安装教程、全部命令说明、常见问题与 ChatGPT/远程接入指南请见 **[docs.sxwen.com/zh-cn/study-kit](https://docs.sxwen.com/zh-cn/study-kit/)**。
 
 <table>
 <tr>
@@ -34,7 +34,7 @@
 如果你使用的 AI 支持运行终端命令（Claude Code、Codex、Cursor、Gemini CLI），直接发给它：
 
 ```text
-帮我安装 Monash Study Kit，步骤在这里：https://docs.secureview.tech/agents/study-kit.md
+帮我安装 Monash Study Kit，步骤在这里：https://docs.sxwen.com/agents/study-kit.md
 ```
 
 或使用 [`uv`](https://docs.astral.sh/uv/) 手动安装：
@@ -53,21 +53,21 @@ monash setup
 
 一键安装脚本（自动装 `uv`、`monash-study-kit` 并运行 `monash setup`）：
 
-- **macOS**：`curl -LsSf https://docs.secureview.tech/study-kit/install.sh | sh`
-- **Windows**：`powershell -ExecutionPolicy ByPass -c "irm https://docs.secureview.tech/study-kit/install.ps1 | iex"`
+- **macOS**：`curl -LsSf https://docs.sxwen.com/study-kit/install.sh | sh`
+- **Windows**：`powershell -ExecutionPolicy ByPass -c "irm https://docs.sxwen.com/study-kit/install.ps1 | iex"`
 
-各客户端接入命令（`monash connect`）、后台保活（`monash keepalive install`）与更新（`monash update`）请见[安装与设置指南](https://docs.secureview.tech/zh-cn/study-kit/install/)。
+各客户端接入命令（`monash connect`）、后台保活（`monash keepalive install`）与更新（`monash update`）请见[安装与设置指南](https://docs.sxwen.com/zh-cn/study-kit/install/)。
 
 ## 主要功能
 
 | 模块 | 核心能力 | 文档 |
 | --- | --- | --- |
-| Moodle 与 Ed 同步 | 本地按课程与周次分目录保存（`MONASH_KIT_HOME`），支持后台续期、变更追踪（`monash changes`）与文件过滤管理（`monash skipped`） | [资料与同步](https://docs.secureview.tech/zh-cn/study-kit/materials/) |
-| 全文检索与上下文包 | 基于 SQLite FTS5 搜索 PDF、Office 课件、录播字幕与 Ed 帖子（`monash grep`），并支持按 Token 预算聚合的 XML 上下文包（`monash pack` / `get_unit_context_pack`） | [命令与预设问题](https://docs.secureview.tech/zh-cn/study-kit/commands/) |
-| 学期周视图与导出 | 汇总 Moodle/Ed/OnTrack 待办并可生成私有 `.ics` 日历快照（`monash semester`），整课导出 Markdown/PDF（`monash export`）及本地资料浏览器（`monash library`） | [CLI 命令行参考](https://docs.secureview.tech/zh-cn/study-kit/cli/) |
-| OnTrack / Doubtfire（可选） | 复用本地浏览器会话的纯 Python 客户端，提供任务快照、任务书 PDF 提取、未读评论与需二次确认的写操作 | [OnTrack 指南](https://docs.secureview.tech/zh-cn/study-kit/ontrack/) |
-| 录播、邮箱与考勤（可选） | `[media]` 本地离线转写，`[gmail]` 与 `[attendance]` 可选组件，所有有副作用操作均强制两步预览确认 | [邮箱、考勤与录播](https://docs.secureview.tech/zh-cn/study-kit/mail-attendance/) |
-| 自托管远程 MCP（可选） | 单用户 OAuth 2.1 + PKCE HTTPS 服务与细粒度客户端授权范围，支持 ChatGPT 与网页端接入 | [远程模式](https://docs.secureview.tech/zh-cn/study-kit/remote/) |
+| Moodle 与 Ed 同步 | 本地按课程与周次分目录保存（`MONASH_KIT_HOME`），支持后台续期、变更追踪（`monash changes`）与文件过滤管理（`monash skipped`） | [资料与同步](https://docs.sxwen.com/zh-cn/study-kit/materials/) |
+| 全文检索与上下文包 | 基于 SQLite FTS5 搜索 PDF、Office 课件、录播字幕与 Ed 帖子（`monash grep`），并支持按 Token 预算聚合的 XML 上下文包（`monash pack` / `get_unit_context_pack`） | [命令与预设问题](https://docs.sxwen.com/zh-cn/study-kit/commands/) |
+| 学期周视图与导出 | 汇总 Moodle/Ed/OnTrack 待办并可生成私有 `.ics` 日历快照（`monash semester`），整课导出 Markdown/PDF（`monash export`）及本地资料浏览器（`monash library`） | [CLI 命令行参考](https://docs.sxwen.com/zh-cn/study-kit/cli/) |
+| OnTrack / Doubtfire（可选） | 复用本地浏览器会话的纯 Python 客户端，提供任务快照、任务书 PDF 提取、未读评论与需二次确认的写操作 | [OnTrack 指南](https://docs.sxwen.com/zh-cn/study-kit/ontrack/) |
+| 录播、邮箱与考勤（可选） | `[media]` 本地离线转写，`[gmail]` 与 `[attendance]` 可选组件，所有有副作用操作均强制两步预览确认 | [邮箱、考勤与录播](https://docs.sxwen.com/zh-cn/study-kit/mail-attendance/) |
+| 自托管远程 MCP（可选） | 单用户 OAuth 2.1 + PKCE HTTPS 服务与细粒度客户端授权范围，支持 ChatGPT 与网页端接入 | [远程模式](https://docs.sxwen.com/zh-cn/study-kit/remote/) |
 
 默认面向 Monash 马来西亚校区（`UTC+8`）；澳洲校区可通过 `monash config timezone Australia/Melbourne` 切换时区。
 

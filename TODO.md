@@ -21,7 +21,7 @@
 - [x] Token-budgeted unit context packing (`get_unit_context_pack` / `monash pack`), `<untrusted_content>` XML data boundaries with closing-tag escaping on forum, message, Ed, and Gmail bodies, and reproducible offline `content_index` retrieval benchmark (`scripts/benchmark_retrieval.py`) (`v1.22.0` to `v1.22.1`)
 - [x] One-time 5-minute bootstrap link (`HttpOnly; SameSite=Strict` session cookie exchange) protecting the loopback `monash library` page (`v1.23.0`)
 - [x] Read reliability audit fixes (November 2026) and cross-platform CI (Linux/macOS/Windows, Python 3.10/3.13, wheel smoke test, `version-bump` guard)
-- [x] Modularised `ontrack.py`, `cli.py`, and `mcp_server.py` into single-responsibility modules, trimmed `README.md`/`README.zh-CN.md` into bilingual landing pages linking to `docs.secureview.tech`, and documented the bundled Google desktop OAuth client threat model & rotation workflow in `docs/security.md` (`v1.23.2`)
+- [x] Modularised `ontrack.py`, `cli.py`, and `mcp_server.py` into single-responsibility modules, trimmed `README.md`/`README.zh-CN.md` into bilingual landing pages linking to `docs.sxwen.com`, and documented the bundled Google desktop OAuth client threat model & rotation workflow in `docs/security.md` (`v1.23.2`)
 
 ## P1 — Security & verification / 安全与重点验收
 

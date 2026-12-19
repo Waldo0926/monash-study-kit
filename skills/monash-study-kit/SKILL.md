@@ -11,7 +11,7 @@ Study Kit keeps a local copy of the student's Moodle and Ed and answers question
 
 - If tools from the `monash` MCP server are available (`get_study_todo`, `search_content`, `read_ed_thread`, `get_unit_context_pack` ...), use them. They read the same local data and their descriptions say which one fits.
 - Otherwise run the `monash` CLI. Add `--json` when you parse the output. Results go to stdout, hints and errors to stderr.
-- If `monash` is not installed, point the student to https://docs.secureview.tech/study-kit/ and stop. Do not install it without asking.
+- If `monash` is not installed, point the student to https://docs.sxwen.com/study-kit/ and stop. Do not install it without asking.
 
 Talk to the student in the language they use with you. Command output is in Chinese.
 
