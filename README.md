@@ -6,7 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/monash-study-kit?style=for-the-badge&label=PyPI&color=0ea5e9)](https://pypi.org/project/monash-study-kit/)
 [![License](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)](LICENSE)
 [![Moodle/Ed read-only](https://img.shields.io/badge/Moodle%20%2F%20Ed-read--only-475569?style=for-the-badge)](#privacy-and-security)
-[![Docs](https://img.shields.io/badge/Docs-docs.secureview.tech-1e5eff?style=for-the-badge)](https://docs.secureview.tech/study-kit/)
+[![Docs](https://img.shields.io/badge/Docs-docs.sxwen.com-1e5eff?style=for-the-badge)](https://docs.sxwen.com/study-kit/)
 
 [![CI](https://github.com/Waldo0926/monash-study-kit/actions/workflows/test.yml/badge.svg)](https://github.com/Waldo0926/monash-study-kit/actions/workflows/test.yml) [![Monash Study Kit MCP server quality badge on Glama](https://glama.ai/mcp/servers/Waldo0926/monash-study-kit/badges/score.svg)](https://glama.ai/mcp/servers/Waldo0926/monash-study-kit)
 
@@ -14,7 +14,7 @@
 
 Local-first **MCP server and CLI** that connects Monash **Moodle**, **Ed Discussion**, and optional **OnTrack / Doubtfire** to Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI, and Hermes Agent.
 
-> Complete setup walkthroughs, CLI reference, troubleshooting, and ChatGPT/remote guides live at **[docs.secureview.tech/study-kit](https://docs.secureview.tech/study-kit/)**.
+> Complete setup walkthroughs, CLI reference, troubleshooting, and ChatGPT/remote guides live at **[docs.sxwen.com/study-kit](https://docs.sxwen.com/study-kit/)**.
 
 <table>
 <tr>
@@ -34,7 +34,7 @@ Local-first **MCP server and CLI** that connects Monash **Moodle**, **Ed Discuss
 Ask an agent with terminal access (Claude Code, Codex, Cursor, Gemini CLI):
 
 ```text
-Install Monash Study Kit for me. The steps are here: https://docs.secureview.tech/agents/study-kit.md
+Install Monash Study Kit for me. The steps are here: https://docs.sxwen.com/agents/study-kit.md
 ```
 
 Or install manually with [`uv`](https://docs.astral.sh/uv/):
@@ -53,21 +53,21 @@ monash setup
 
 One-line installer scripts (install `uv`, `monash-study-kit`, and launch `monash setup`):
 
-- **macOS**: `curl -LsSf https://docs.secureview.tech/study-kit/install.sh | sh`
-- **Windows**: `powershell -ExecutionPolicy ByPass -c "irm https://docs.secureview.tech/study-kit/install.ps1 | iex"`
+- **macOS**: `curl -LsSf https://docs.sxwen.com/study-kit/install.sh | sh`
+- **Windows**: `powershell -ExecutionPolicy ByPass -c "irm https://docs.sxwen.com/study-kit/install.ps1 | iex"`
 
-For client connection commands (`monash connect`), Windows/Linux caveats, and updating (`monash update` / `monash keepalive install`), see the [Installation & Setup Guide](https://docs.secureview.tech/study-kit/install/).
+For client connection commands (`monash connect`), Windows/Linux caveats, and updating (`monash update` / `monash keepalive install`), see the [Installation & Setup Guide](https://docs.sxwen.com/study-kit/install/).
 
 ## What It Does
 
 | Area | Highlights | Docs |
 | --- | --- | --- |
-| Moodle & Ed sync | Local-first sync into structured unit/week folders (`MONASH_KIT_HOME`), background keepalive, change feed (`monash changes`), selective file filtering (`monash skipped`) | [Materials & Sync](https://docs.secureview.tech/study-kit/materials/) |
-| Full-text search & Context Packs | SQLite FTS5 search across PDFs, Office files, transcripts, and Ed lessons (`monash grep`), plus layered token-budgeted XML context packs (`monash pack` / `get_unit_context_pack`) | [Commands & Prompts](https://docs.secureview.tech/study-kit/commands/) |
-| Semester view & Export | Combined weekly Moodle/Ed/OnTrack schedule with optional private `.ics` snapshot (`monash semester`), single-unit Markdown/PDF course packages (`monash export`), local library browser (`monash library`) | [CLI Reference](https://docs.secureview.tech/study-kit/cli/) |
-| OnTrack / Doubtfire (opt-in) | Pure-Python client sharing Study Kit's browser profile, task snapshots, task-sheet PDF extraction, unread chat tracking, and confirmation-gated write commands | [OnTrack Guide](https://docs.secureview.tech/study-kit/ontrack/) |
-| Recordings, Mail & Attendance (opt-in) | `[media]` local transcription (`faster-whisper` / `yt-dlp`), `[gmail]` and `[attendance]` extras with explicit two-step preview confirmation before any side effect | [Mail, Attendance & Media](https://docs.secureview.tech/study-kit/mail-attendance/) |
-| Remote MCP (self-hosted) | Single-user OAuth 2.1 + PKCE HTTPS server with per-client scopes for ChatGPT or web clients | [Remote Mode](https://docs.secureview.tech/study-kit/remote/) |
+| Moodle & Ed sync | Local-first sync into structured unit/week folders (`MONASH_KIT_HOME`), background keepalive, change feed (`monash changes`), selective file filtering (`monash skipped`) | [Materials & Sync](https://docs.sxwen.com/study-kit/materials/) |
+| Full-text search & Context Packs | SQLite FTS5 search across PDFs, Office files, transcripts, and Ed lessons (`monash grep`), plus layered token-budgeted XML context packs (`monash pack` / `get_unit_context_pack`) | [Commands & Prompts](https://docs.sxwen.com/study-kit/commands/) |
+| Semester view & Export | Combined weekly Moodle/Ed/OnTrack schedule with optional private `.ics` snapshot (`monash semester`), single-unit Markdown/PDF course packages (`monash export`), local library browser (`monash library`) | [CLI Reference](https://docs.sxwen.com/study-kit/cli/) |
+| OnTrack / Doubtfire (opt-in) | Pure-Python client sharing Study Kit's browser profile, task snapshots, task-sheet PDF extraction, unread chat tracking, and confirmation-gated write commands | [OnTrack Guide](https://docs.sxwen.com/study-kit/ontrack/) |
+| Recordings, Mail & Attendance (opt-in) | `[media]` local transcription (`faster-whisper` / `yt-dlp`), `[gmail]` and `[attendance]` extras with explicit two-step preview confirmation before any side effect | [Mail, Attendance & Media](https://docs.sxwen.com/study-kit/mail-attendance/) |
+| Remote MCP (self-hosted) | Single-user OAuth 2.1 + PKCE HTTPS server with per-client scopes for ChatGPT or web clients | [Remote Mode](https://docs.sxwen.com/study-kit/remote/) |
 
 Built for Monash Malaysia (`UTC+8`); Australian campuses also work (set `monash config timezone Australia/Melbourne`).
 
