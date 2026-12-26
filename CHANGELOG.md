@@ -2,6 +2,13 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.25.0
+
+- New "My study" panel with the same look as the page on MonashHub and in its app: next class, next due, exams, WAM, GPA and CGPA on top, then the week's classes, assignments with their submission state, results by year and marks on Moodle. Light and dark, Chinese and English, desktop and phone width.
+- `get_my_monash` (local only, listed after the first Allocate+ or WES sync) shows everything in one panel. `get_class_timetable`, `get_academic_record`, `list_moodle_due`, `list_moodle_assignments` and `get_moodle_grades` each show their own part. Their text results are unchanged, except that the academic record now includes the CGPA.
+- `monash my` opens the same page in the browser, for AI apps that can't show panels. It is one local file in `data/campus/`, readable only by you, and `monash wes forget` or `monash allocate forget` deletes it.
+- Added the Malaysian CGPA, worked out from the unit grades with the same table as the MonashHub calculator. WES only shows the GPA. It is marked as approximate when the same units don't add up to the GPA on WES.
+
 ## 1.24.0
 
 - Added read-only Allocate+ support (`monash allocate sync` / `show`): enrolled units, allocated classes with room and teacher per date, and groups that are not allocated yet. Options the university has not released are left in the page and never saved.

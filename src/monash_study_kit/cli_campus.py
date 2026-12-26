@@ -32,6 +32,8 @@ def print_record(data: dict) -> None:
     table(rows, [("year", "年份", 5), ("period", "学期", 8), ("code", "代码", 9), ("mark", "分数", 9), ("grade", "等级", 5), ("title", "课名", 60)])
     for a in data["averages"]:
         print(f"\n{a['course']}：WAM {a['wam'] if a['wam'] is not None else '还没有'}，GPA {a['gpa'] if a['gpa'] is not None else '还没有'}")
+    if data["cgpa"]:
+        print(f"CGPA {'' if data['cgpa']['exact'] else '大约 '}{data['cgpa']['value']}（马来西亚校区，按每门课的等级算的，WES 上没有）")
     print(f"\n{data['note']}。更新时间 {_synced(data)}")
 
 

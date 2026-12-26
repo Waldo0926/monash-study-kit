@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import traceback
 
-from . import campus, gmail, gmail_tools, service_jobs
+from . import campus, gmail, gmail_tools, my, service_jobs
 from . import student_services as S
 from .gmail import GmailAuthError
 
@@ -39,7 +39,7 @@ EXECUTE = "execute_student_action"
 # 远程 MCP 按这个名单整组拒绝
 NAMES = frozenset(gmail_tools.TOOLS) | frozenset(GMAIL_READ + ATTENDANCE_READ + ONTRACK_READ
                                                  + GMAIL_WRITE + ATTENDANCE_WRITE + ONTRACK_WRITE
-                                                 + (EXECUTE, JOB_STATUS) + campus.TOOL_NAMES)
+                                                 + (EXECUTE, JOB_STATUS) + campus.TOOL_NAMES + (my.TOOL_NAME,))
 
 
 def scopes(settings: dict) -> set[str]:
@@ -99,6 +99,7 @@ def tools(settings: dict) -> dict:
         for system, group in campus.TOOLS.items():
             if settings.get(f"{system}_enabled"):
                 out.update(group)
+                out[my.TOOL_NAME] = my.TOOL
     names = list(GMAIL_READ) if "gmail.read" in granted else []
     if "attendance.read" in granted:
         names += ATTENDANCE_READ

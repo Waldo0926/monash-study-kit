@@ -260,8 +260,14 @@ def cached(system: str) -> dict:
         raise CampusError(f"还没读过 {NAMES[system]}，请在终端运行 monash {system} sync") from None
 
 
+def page_file() -> Path:
+    """monash my 写出来的页面，里面有课表和成绩。"""
+    return CACHE / "my-monash.html"
+
+
 def forget(system: str) -> None:
     _file(system).unlink(missing_ok=True)
+    page_file().unlink(missing_ok=True)
     save_settings({f"{system}_enabled": False})
 
 
@@ -278,8 +284,39 @@ def timetable(days: int = 7, course: str | None = None, now: datetime | None = N
             "next": sessions[0] if sessions else None}
 
 
+# 等级对应的绩点，和 MonashHub 网站的计算器同一张表，出处是学校的 GPA 说明页。
+# WES 只给 GPA（澳洲算法），马来西亚校区另外要看 CGPA。
+GRADE_POINTS = {"HD": (4.0, 4.0), "D": (3.0, 3.67), "C": (2.0, 2.85), "P": (1.0, 2.15),
+                "NP": (0.7, 1.7), "N": (0.3, 1.15), "NH": (0.3, 1.15), "WN": (0.0, 0.0)}
+GRADE_BANDS = ((80, "HD"), (70, "D"), (60, "C"), (50, "P"), (45, "NP"), (0, "N"))
+
+
+def cgpa(data: dict) -> dict | None:
+    """按学分平均。重修的课只算最后一次；MPU 不算，学校把它和学位的课分开列。
+
+    exact：同样这些课算出来的 GPA 和 WES 上的对得上。对不上就是有课没列出来，或者学校没算某一门，CGPA 只能当大概。
+    """
+    if str(page_timezone()).startswith("Australia/"):
+        return None
+    last = {u["code"]: u for u in data["units"] if u["state"] == "final" and not u["code"].startswith("MPU")}
+    gpa = total = credits = 0.0
+    for u in last.values():
+        grade = u["grade"]
+        if not grade and u["mark"] is not None:
+            grade = next(g for floor, g in GRADE_BANDS if int(u["mark"] + 0.5) >= floor)
+        if grade in GRADE_POINTS and u["credit_points"]:
+            gpa += GRADE_POINTS[grade][0] * u["credit_points"]
+            total += GRADE_POINTS[grade][1] * u["credit_points"]
+            credits += u["credit_points"]
+    if not credits:
+        return None
+    return {"value": round(total / credits, 3),
+            "exact": any(a["gpa"] is not None and abs(a["gpa"] - gpa / credits) < 0.0015 for a in data["averages"])}
+
+
 def record() -> dict:
-    return {**cached("wes"), "note": "来自 WES 的非正式成绩单，正式成绩以学校发的为准"}
+    data = cached("wes")
+    return {**data, "cgpa": cgpa(data), "note": "来自 WES 的非正式成绩单，正式成绩以学校发的为准"}
 
 
 # 只在本机的 MCP 里注册。名字要进 student_tools.NAMES，远程才会整组拒绝。
@@ -291,7 +328,7 @@ TOOLS: dict[str, dict[str, tuple[Callable[[dict], object], str, dict[str, tuple[
         {"days": ("integer", False), "course": ("string", False)})},
     "wes": {"get_academic_record": (
         lambda a: record(),
-        "查 WES 成绩单：历年每门课的分数和等级、WAM、GPA、还没出分和免修的课。作业的分用 get_moodle_grades。"
+        "查 WES 成绩单：历年每门课的分数和等级、WAM、GPA、马来西亚校区的 CGPA（按等级算出来的，WES 上没有）、还没出分和免修的课。作业的分用 get_moodle_grades。"
         "读本机存的那份；要更新请用户在终端运行 monash wes sync。",
         {})},
 }

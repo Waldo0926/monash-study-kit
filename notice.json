@@ -1,6 +1,6 @@
 {
-  "version": "1.23.1",
+  "version": "1.25.0",
   "important": false,
-  "zh": "新增 monash pack 按预算聚合课程上下文与 XML 不可信正文隔离、本地资料库一次性引导令牌鉴权，以及 OnTrack 远程授权范围与脱敏加固。",
-  "en": "Added monash pack budgeted context assembly with XML untrusted boundaries, one-time session bootstrap auth for the local library server, and hardened OnTrack scopes and token scrubbing."
+  "zh": "新增“我的 Monash”面板：课表、作业、考试、成绩和 CGPA 放在一页。AI 软件显示不了面板的话，在终端运行 monash my，会在浏览器里打开。",
+  "en": "New My study panel: classes, assignments, exams, results and CGPA on one page. If your AI app can't show panels, run monash my to open it in the browser."
 }
