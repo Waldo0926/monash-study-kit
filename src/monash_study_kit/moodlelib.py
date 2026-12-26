@@ -40,6 +40,7 @@ class MoodleAuthError(RuntimeError):
 
 class MoodleError(RuntimeError):
     """Moodle 返回了意料之外的东西：HTTP 错误、跳转太多、AJAX 接口报错。命令行退出码 3。"""
+    hidden = False      # 页面正常打开了，只是老师没开放这一项（比如隐藏了成绩），不算故障
 
 
 class DownloadSkipped(Exception):
@@ -271,7 +272,9 @@ class MoodleClient:
     def html(self, url: str) -> str:
         r = self.get(url)
         if r.status != 200:
-            raise MoodleError(f"GET {url} -> {r.status}")
+            error = MoodleError(f"GET {url} -> {r.status}")
+            error.hidden = r.status == 404 and "errorbox" in r.text()
+            raise error
         return r.text()
 
     @staticmethod

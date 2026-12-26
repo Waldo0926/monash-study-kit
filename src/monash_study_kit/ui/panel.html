@@ -83,8 +83,23 @@
   .school p, .school ul { margin: 0; padding: 0; list-style: none; }
   .school small, .s-note { color: var(--s-note); font-size: 13px; }
   .s-states { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 4px 0 12px; color: var(--s-muted); font-size: 13px; }
+  .s-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+  .s-look { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: var(--s-soft); }
+  .school .s-look button { min-height: 28px; padding: 0 11px; border-radius: 999px; background: none; color: var(--s-muted); font-size: 12px; }
+  .school .s-look button[aria-pressed="true"] { background: var(--s-card); color: var(--s-text); box-shadow: 0 0 0 1px var(--s-line); }
+  .s-progress { margin: 10px 0 6px; }
+  .s-progress p { color: var(--s-note); }
+  .s-tick { color: var(--pill-ok); font-weight: 700; margin-right: 5px; }
+  .s-needs { display: grid; gap: 10px; margin: 0 0 10px; }
+  .s-needs p { overflow-wrap: anywhere; }
+  .s-old { font-weight: 700; }
+  .s-cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
+  .s-cmd code { padding: 5px 10px; border-radius: 10px; background: var(--s-card); color: var(--s-text); font: 13px ui-monospace, Menlo, Consolas, monospace; user-select: all; }
+  .school .s-cmd button { background: var(--s-text); color: var(--s-bg); }
+  .s-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .s-links a { padding: 7px 14px; border-radius: 999px; background: var(--s-soft); font-weight: 600; font-size: 13px; }
   .s-states b { margin-right: 5px; color: var(--s-text); }
-  .s-warn { margin: 0 0 10px; padding: 8px 14px; border-radius: 14px; background: var(--pill-warn-bg); color: var(--pill-warn); font-size: 13px; }
+  .school .s-warn { margin: 0 0 10px; padding: 8px 14px; border-radius: 14px; background: var(--pill-warn-bg); color: var(--pill-warn); font-size: 13px; }
   .s-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .s-top.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .s-top.one { grid-template-columns: minmax(0, 1fr); }
@@ -96,6 +111,7 @@
   .school #root > .plain:first-child { margin-top: 0; }
   .school h2.s-title { font-size: 14px; }
   .s-big { display: block; font-size: 25px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .s-later { font-size: 18px; font-weight: 700; line-height: 1.4; }
   .s-two { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .s-figs { display: flex; flex-wrap: wrap; gap: 0 28px; }
   .s-split { display: grid; gap: 0 10px; align-items: start; }
@@ -131,6 +147,8 @@
   @media (min-width: 900px) {
     .s-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .s-split.both { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .s-needs.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .s-needs.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .s-top.all { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); }
     .s-top.all > .marks { grid-column: auto; }
   }
@@ -176,7 +194,15 @@
       picked: (x) => `   我选：${x}`,
       askMark: (c, l, body) => `这是我做 ${c} “${l}” 测验的答案。Ed 不公开标准答案，请用 get_ed_lessons 读这节正文，逐题判断对错并简短解释，最后告诉我该回去看哪几部分：\n\n${body}`,
       my: "我的 Monash", nextClass: "下一节课", nextDue: "最近要交", exam: "考试", results: "成绩", noneNow: "暂时没有",
-      moodleOnly: "这里只有 Moodle 上的测验", readAt: (t) => `${t}读过`, notRead: "还没接上", run: (c) => `在终端运行 ${c}`,
+      moodleOnly: "这里只有 Moodle 上的测验", readAt: (t) => `${t}读过`, notRead: "还没登录",
+      progress: (d, l) => `已连好 ${d} 个，还差 ${l} 个`, allThree: "三个都要登录一次", nextUp: (s) => `接着登录 ${s}，三个是分开登录的`, separate: "三个是分开登录的，每个看到的内容不一样",
+      gives: { allocate: "每周的课、教室和老师", moodle: "作业交没交、测验和分数", wes: "每门课的成绩、WAM 和 GPA" },
+      inTerminal: "在终端运行", afterSignIn: "登录后显示", connectFirst: (s) => `先登录 ${s}`, oldRead: (n) => `${n} 天前读的，请重新登录`,
+      expired: "登录过期了，请重新登录", offline: "连不上，检查网络后再打开一次",
+      yearLost: (y) => `${y} 年的课没读到，显示的是上次的`, yearNone: (y) => `${y} 年的课没读到，那一年没选课就不用管`, oneYear: "课表可能少了一年的课，请更新一次",
+      lost: (l) => `${l}没有读到，等一下再试`, lostOf: (c, w) => c ? `${c} 的${w}` : w, parts: { calendar: "日历里的测验和截止日期", work: "作业", marks: "分数" }, and: "和",
+      look: "外观", byTime: "随时间", byApp: "跟随软件", light: "浅色", dark: "深色",
+      rooms: "课室课表", roomsHint: "查每间课室的时间", roomMy: "马莫课室课表", roomAu: "澳莫课室课表",
       inHours: (n) => `还有 ${n} 小时`, inDays: (n) => `还有 ${n} 天`, week: "这一周的课", weekFrom: (d) => `${d}那一周`,
       prevWeek: "上一周", nextWeek: "下一周", noClass: "没有课", emptyWeek: "这一周没有课", goNext: "看最近的一节课",
       noClasses: "还没有课，学校分好班以后会出现在这里", waiting: "还没分到班", closed: "还没开放",
@@ -209,7 +235,15 @@
       picked: (x) => `   My answer: ${x}`,
       askMark: (c, l, body) => `Here are my answers to the "${l}" quiz in ${c}. Ed doesn't publish the answers, so use get_ed_lessons to read this lesson, mark each question with a short explanation, and tell me which parts to go back to:\n\n${body}`,
       my: "My study", nextClass: "Next class", nextDue: "Next due", exam: "Exams", results: "Results", noneNow: "None now",
-      moodleOnly: "Only quizzes and tests on Moodle", readAt: (t) => `Read ${t}`, notRead: "Not connected", run: (c) => `Run ${c}`,
+      moodleOnly: "Only quizzes and tests on Moodle", readAt: (t) => `Read ${t}`, notRead: "Not signed in",
+      progress: (d, l) => `${d} connected, ${l} to go`, allThree: "Sign in to all three", nextUp: (s) => `Next: ${s}. Each one has its own sign-in.`, separate: "Each one has its own sign-in, and each brings something different.",
+      gives: { allocate: "Weekly classes, rooms and teachers", moodle: "What you handed in, tests and marks", wes: "Every unit result, WAM and GPA" },
+      inTerminal: "Run in a terminal", afterSignIn: "After you sign in", connectFirst: (s) => `Sign in to ${s} first`, oldRead: (n) => `Last read ${n} days ago, sign in again`,
+      expired: "Signed out, sign in again", offline: "Can't connect. Check your network and open this again",
+      yearLost: (y) => `Classes in ${y} could not be read, showing the last copy`, yearNone: (y) => `Classes in ${y} could not be read. Ignore this if you have no units that year`, oneYear: "A year of classes may be missing, please read again",
+      lost: (l) => `Could not read ${l}. Try again later.`, lostOf: (c, w) => c ? `${w} of ${c}` : w, parts: { calendar: "tests and due dates in the calendar", work: "assignments", marks: "marks" }, and: " and ",
+      look: "Appearance", byTime: "By time", byApp: "Same as app", light: "Light", dark: "Dark",
+      rooms: "Room timetables", roomsHint: "See when each room is used", roomMy: "Malaysia rooms", roomAu: "Australia rooms",
       inHours: (n) => `${n} h left`, inDays: (n) => `${n} days left`, week: "Classes this week", weekFrom: (d) => `Week of ${d}`,
       prevWeek: "Previous", nextWeek: "Next", noClass: "No classes", emptyWeek: "No classes this week", goNext: "Go to the next class",
       noClasses: "No classes yet. They appear once the school has allocated you.", waiting: "Not allocated yet", closed: "not open yet",
@@ -254,7 +288,7 @@
       const next = /^zh/i.test(loc) ? "zh" : "en";
       if (next !== LANG) { LANG = next; document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en"; if (view) render(); }
     }
-    if (ctx.theme) document.documentElement.dataset.theme = ctx.theme;
+    if (ctx.theme) { hostTheme = ctx.theme; paint(); }
     const vars = ctx.styles && ctx.styles.variables;
     if (vars) for (const [k, v] of Object.entries(vars)) if (v) document.documentElement.style.setProperty(k, v);
   }
@@ -262,6 +296,7 @@
   const say = (text) => request("ui/message", { role: "user", content: [{ type: "text", text }] }).catch(() => {});
   // monash my 写出来的页面自带数据，直接在浏览器里开，没有宿主可以说话
   const saved = document.getElementById("view-data");
+  let view = null, hostTheme = null;
   const openLink = (url) => {
     if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return;
     if (saved) window.open(url, "_blank", "noopener"); else request("ui/open-link", { url }).catch(() => {});
@@ -273,12 +308,21 @@
   if (!saved) request("ui/initialize", { appInfo: { name: "monash-panel", version: "1.5.0" }, appCapabilities: {}, protocolVersion: PROTOCOL })
     .then((r) => { applyContext((r && r.hostContext) || {}); notify("ui/notifications/initialized"); })
     .catch(() => notify("ui/notifications/initialized"));
-  if (matchMedia("(prefers-color-scheme: dark)").matches && !document.documentElement.dataset.theme)
-    document.documentElement.dataset.theme = "dark";
+
+  // 外观只有「我的 Monash」能自己选。自动的话，对话里跟着 AI 软件，浏览器里太阳下山后变深色，时间和 App 一样
+  const LOOK = "monash-look";
+  let look = "auto";
+  try { look = localStorage.getItem(LOOK) || "auto"; } catch (e) { /* 有的软件不给面板存东西，那就每次都从自动开始 */ }
+  function paint() {
+    const d = new Date(), hour = d.getHours() + d.getMinutes() / 60;
+    const auto = saved ? (hour < 6.9 || hour >= 18.6 ? "dark" : "light")
+      : hostTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const mine = view && view.kind === "school" && (look === "light" || look === "dark");
+    document.documentElement.dataset.theme = mine ? look : auto;
+  }
 
   // ---------------------------------------------------------------- 渲染
   const root = document.getElementById("root");
-  let view = null;
   const quiz = { i: 0, picks: {} };
 
   function onResult(res) {
@@ -290,6 +334,7 @@
       return;
     }
     view = v; quiz.i = 0; quiz.picks = {};
+    paint();
     render();
   }
 
@@ -443,6 +488,39 @@
   const DAY = 864e5;
   const TONES = ["lime", "sky", "pink", "peach", "butter"];
 
+  // 三个系统各自接上没有。need 是要做什么，没有就是好的。旧的也照样显示，成绩一学期才变一次，所以放宽
+  function systems(v) {
+    const age = (at) => Math.floor((Date.now() - new Date(at)) / DAY);
+    const need = (at, days) => !at ? T().notRead : age(at) > days ? T().oldRead(age(at)) : null;
+    const kept = (v.missed_years || []).filter((m) => m.kept);
+    const moodle = { signed_out: T().notRead, expired: T().expired, offline: T().offline }[v.moodle_state];
+    return [
+      { id: "allocate", name: "Allocate+", tone: "sky", at: v.allocate_at, cmd: "monash allocate sync",
+        need: need(v.allocate_at, 7) || (kept.length ? T().yearLost(kept[0].year) : v.one_year_only ? T().oneYear : null) },
+      // Moodle 每次打开都现读，存下来的页面放久了，重新运行一次就好
+      { id: "moodle", name: "Moodle", tone: "peach", at: v.moodle_at, cmd: v.moodle_state === "offline" ? "monash my" : "monash login", need: moodle || need(v.moodle_at, 7) },
+      { id: "wes", name: "WES", tone: "lime", at: v.wes_at, cmd: "monash wes sync", need: need(v.wes_at, 30) },
+    ];
+  }
+
+  function command(cmd) {
+    const copy = btn(T().copy, () => {
+      try { navigator.clipboard.writeText(cmd).then(() => { copy.textContent = T().copied; }, () => {}); } catch (e) { /* 不给剪贴板就自己选中 */ }
+    });
+    return el("div", { class: "s-cmd" }, el("small", {}, T().inTerminal), el("code", {}, cmd), copy);
+  }
+
+  function lookPicker() {
+    const pick = (mode, text) => el("button", { "aria-pressed": String(look === mode), on: { click: () => {
+      look = mode;
+      try { localStorage.setItem(LOOK, mode); } catch (e) { /* 存不了就只管这一次 */ }
+      paint();
+      for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    } }, "data-mode": mode }, text);
+    const box = el("div", { class: "s-look", role: "group", "aria-label": T().look }, pick("auto", saved ? T().byTime : T().byApp), pick("light", T().light), pick("dark", T().dark));
+    return box;
+  }
+
   function renderSchool(v) {
     const now = Date.now();
     const fmt = (at, o) => new Intl.DateTimeFormat(LANG === "zh" ? "zh-CN" : "en-GB", { timeZone: v.zone, ...o }).format(new Date(at));
@@ -451,6 +529,8 @@
     const dateTime = (at) => date(at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     const note = (text) => el("p", { class: "s-note" }, text);
     const big = (text) => el("p", { class: "s-big" }, text);
+    const later = () => el("p", { class: "s-later" }, T().afterSignIn);
+    const warn = (text) => el("p", { class: "s-warn" }, text);
     const blk = (tone, ...kids) => el("section", { class: "blk " + tone }, ...kids);
     const remain = (at) => {
       const h = Math.floor((new Date(at) - now) / 36e5);
@@ -461,15 +541,19 @@
 
     if (v.overview) {
       document.title = T().my;
-      const state = (name, at, cmd) => el("span", {}, el("b", {}, name),
-        at ? T().readAt(fmt(at, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })) : `${T().notRead} · ${T().run(cmd)}`);
-      out.push(el("h1", {}, T().my), el("div", { class: "s-states" },
-        state("Allocate+", v.allocate_at, "monash allocate sync"), state("Moodle", v.moodle_at, "monash login"), state("WES", v.wes_at, "monash wes sync")));
+      const all = systems(v), needs = all.filter((x) => x.need), done = all.filter((x) => !x.need);
+      out.push(el("div", { class: "s-bar" }, el("h1", {}, T().my), lookPicker()));
+      if (needs.length) out.push(el("div", { class: "s-progress" }, el("h2", {}, done.length ? T().progress(done.length, needs.length) : T().allThree),
+        el("p", {}, done.length ? T().nextUp(needs[0].name) : T().separate)));
+      if (done.length) out.push(el("div", { class: "s-states" }, ...done.map((x) => el("span", {}, needs.length ? el("span", { class: "s-tick", "aria-hidden": "true" }, "✓") : null,
+        el("b", {}, x.name), T().readAt(fmt(x.at, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }))))));
+      if (needs.length) out.push(el("div", { class: `s-needs n${needs.length}` }, ...needs.map((x) => blk(x.tone, el("h2", {}, x.name), note(T().gives[x.id]),
+        el("p", { class: "s-old" }, x.need), command(x.cmd)))));
     }
-    // 没接上的系统上面那行已经写了，这里只说读到一半出的问题
-    if (v.moodle_at || !v.overview) (v.notes || []).filter((n) => !/monash \w+ sync/.test(n)).forEach((n) => out.push(el("p", { class: "s-warn" }, n)));
-
-    if (v.classes_note) out.push(el("p", { class: "s-warn" }, v.classes_note));
+    if (v.moodle_lost && v.moodle_lost.length) out.push(warn(T().lost(v.moodle_lost.map((x) => T().lostOf(x.code, x.parts.map((p) => T().parts[p]).join(T().and))).join(LANG === "zh" ? "，" : ", "))));
+    // 总览里要重新读的已经在上面的卡片里说了
+    for (const m of v.missed_years || []) if (!(v.overview && m.kept)) out.push(warn(m.kept ? T().yearLost(m.year) : T().yearNone(m.year)));
+    if (v.one_year_only && !v.overview) out.push(warn(T().oneYear));
 
     // 最上面几张卡
     const top = [];
@@ -477,11 +561,13 @@
       const c = sessions.find((x) => new Date(x.end) > now);
       top.push(blk("sky", el("h2", { class: "s-title" }, T().nextClass), c ? [big(clock(c.start)), el("p", {}, el("b", {}, `${c.code} ${c.type}`)),
         note(date(c.start)), c.place.length ? note(c.place.join(", ")) : null] : big(T().noneNow)));
-    }
+    } else if (v.overview) top.push(blk("sky", el("h2", { class: "s-title" }, T().nextClass), later(), note(T().connectFirst("Allocate+"))));
     if (tasks) {
       const ahead = tasks.filter((t) => new Date(t.at) > now && (t.state === "open" || !t.state));
+      // 没登录 Moodle 又没有日历订阅，这里是空的，不能说成没有作业
+      const blank = v.overview && !v.moodle_at && !tasks.length;
       const card = (tone, title, t, none) => blk(tone, el("h2", { class: "s-title" }, title), t
-        ? [big(remain(t.at)), el("p", { class: "s-two" }, el("b", {}, `${t.code} ${t.name}`)), note(dateTime(t.at))] : [big(T().noneNow), none ? note(none) : null]);
+        ? [big(remain(t.at)), el("p", { class: "s-two" }, el("b", {}, `${t.code} ${t.name}`)), note(dateTime(t.at))] : blank ? [later(), note(T().connectFirst("Moodle"))] : [big(T().noneNow), none ? note(none) : null]);
       top.push(card("peach", T().nextDue, ahead[0]), card("butter", T().exam, ahead.find((t) => t.exam), T().moodleOnly));
     }
     (v.averages || []).forEach((a, i) => {
@@ -490,11 +576,15 @@
         fig(a.wam === null ? null : a.wam.toFixed(3), "WAM"), fig(a.gpa === null ? null : a.gpa.toFixed(3), "GPA"),
         i === 0 && v.cgpa ? fig((v.cgpa.exact ? "" : "≈ ") + v.cgpa.value.toFixed(3), "CGPA") : null)));
     });
-    const cards = top.length - (v.averages || []).length;
+    if (v.overview && !(v.averages || []).length) top.push(blk("lime marks", el("h2", { class: "s-title" }, T().results),
+      v.wes_at ? big(T().noneNow) : later(), v.wes_at ? null : note(T().connectFirst("WES"))));
+    const cards = top.length - Math.max((v.averages || []).length, v.overview ? 1 : 0);
     if (top.length) out.push(el("div", { class: `s-top ${["one", "one", "two", "three"][cards]}${cards === 3 && top.length === 4 ? " all" : ""}` }, ...top));
 
-    const split = [sessions && weekBlock(), tasks && taskBlock()].filter(Boolean);
+    const split = [sessions && weekBlock(), tasks && !(v.overview && !v.moodle_at && !tasks.length) && taskBlock()].filter(Boolean);
     if (split.length) out.push(el("div", { class: "s-split" + (split.length > 1 ? " both" : "") }, ...split));
+    if (v.overview || sessions) out.push(blk("plain s-bar", el("div", {}, el("h2", {}, T().rooms), note(T().roomsHint)), el("div", { class: "s-links" },
+      link(T().roomMy, "https://classtimetable.monash.edu.my/timetables"), link(T().roomAu, "https://classtimetable.monash.edu/timetables"))));
 
     if (units && units.length) {
       const taken = [...units].reverse().filter((u) => u.state !== "exempted");
@@ -569,6 +659,8 @@
     }
   }
 
+  paint();
+  if (saved) setInterval(paint, 60000);
   if (saved) onResult({ _meta: { "monash/view": JSON.parse(saved.textContent) } });
 })();
 </script>

@@ -24,6 +24,7 @@
 - [x] Modularised `ontrack.py`, `cli.py`, and `mcp_server.py` into single-responsibility modules, trimmed `README.md`/`README.zh-CN.md` into bilingual landing pages linking to `docs.sxwen.com`, and documented the bundled Google desktop OAuth client threat model & rotation workflow in `docs/security.md` (`v1.23.2`)
 - [x] Read-only Allocate+ timetable and WES academic record, local only (`v1.24.0`)
 - [x] "My study" panel for classes, assignments, exams and results with CGPA, and `monash my` to open it in the browser (`v1.25.0`)
+- [x] Sign-in progress, named missing units, look switch and room timetable links on the My study page (`v1.26.0`)
 
 ## P1 — Security & verification / 安全与重点验收
 

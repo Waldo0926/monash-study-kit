@@ -7,7 +7,7 @@ import pytest
 
 from monash_study_kit import campus, cli, my, remote, student_tools
 from monash_study_kit import mcp_server as M, widgets as W
-from monash_study_kit.moodlelib import MoodleAuthError, MoodleError
+from monash_study_kit.moodlelib import MoodleAuthError, MoodleClient, MoodleError
 
 URL = "https://learning.monash.edu/mod/{}/view.php?id={}"
 
@@ -76,7 +76,7 @@ def test_calendar_and_assignment_list_become_one():
 
 def test_overview_panel_has_every_part(home):
     view = view_of(my.TOOL_NAME)
-    assert view["kind"] == "school" and view["overview"] and view["notes"] == []
+    assert view["kind"] == "school" and view["overview"] and view["moodle_state"] == "ok" and view["moodle_lost"] == []
     assert [s["code"] for s in view["sessions"]] == ["FIT1008", "FIT1051"]
     assert view["cgpa"]["value"] == 3.835 and len(view["tasks"]) == 4
     assert view["marks"] == [{"code": "FIT1008", "items": [{"name": "Essay", "grade": "8.00"}]}]
@@ -87,7 +87,46 @@ def test_missing_parts_are_said_and_the_rest_stays(home, monkeypatch):
     monkeypatch.setattr(my.F, "assignments", lambda *a: (_ for _ in ()).throw(MoodleError("down")))
     view = view_of(my.TOOL_NAME)
     assert "units" not in view and view["sessions"] and [t["name"] for t in view["tasks"]] == ["Quiz 1", "Essay"]
-    assert any("monash wes sync" in n for n in view["notes"]) and any("FIT1008" in n for n in view["notes"])
+    # 作业没读到不影响分数，写明是哪门课少了哪一项
+    assert view["moodle_lost"] == [{"code": "FIT1008", "parts": ["work"]}] and view["marks"]
+    notes = my._run({})["notes"]
+    assert any("monash wes sync" in n for n in notes) and "FIT1008 的作业没有读到，等一下再试" in notes
+
+
+def test_hidden_marks_are_not_a_failure(home, monkeypatch):
+    class Page:
+        status = 404
+
+        def __init__(self, body):
+            self.body = body
+
+        def text(self):
+            return self.body
+
+    client = MoodleClient.__new__(MoodleClient)
+    monkeypatch.setattr(M, "_client_or_none", lambda: client)
+    monkeypatch.setattr(my.F, "grades", lambda c, *a, **k: c.html("/grade/report/user/index.php"))
+    for body, lost in (('<div class="errorbox">hidden</div>', []), ("not found", [{"code": "FIT1008", "parts": ["marks"]}])):
+        monkeypatch.setattr(client, "get", lambda url, body=body: Page(body))
+        assert view_of(my.TOOL_NAME)["moodle_lost"] == lost
+
+
+def test_says_why_moodle_is_missing(home, monkeypatch):
+    def fail(error):
+        def run(*a, **k):
+            raise error
+        return run
+    for error, state in ((MoodleAuthError("x"), "expired"), (MoodleError("down"), "offline")):
+        monkeypatch.setattr(M, "_tracked_or_current", fail(error))
+        assert view_of(my.TOOL_NAME)["moodle_state"] == state
+    monkeypatch.setattr(M, "_client_or_none", lambda: None)
+    assert view_of(my.TOOL_NAME)["moodle_state"] == "signed_out"
+    assert any("monash login" in n for n in my._run({})["notes"])
+
+
+def test_missing_year_goes_to_the_panel(home):
+    view = view_of("get_class_timetable")
+    assert view["missed_years"] == [{"year": 2026, "kept": False}] and view["one_year_only"] is False
 
 
 def test_expired_moodle_login_still_shows_classes(home, monkeypatch):
