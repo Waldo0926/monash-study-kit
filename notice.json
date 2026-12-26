@@ -1,6 +1,6 @@
 {
   "version": "1.25.0",
   "important": false,
-  "zh": "新增“我的 Monash”面板：课表、作业、考试、成绩和 CGPA 放在一页。AI 软件显示不了面板的话，在终端运行 monash my，会在浏览器里打开。",
-  "en": "New My study panel: classes, assignments, exams, results and CGPA on one page. If your AI app can't show panels, run monash my to open it in the browser."
+  "zh": "新增“我的 Monash”面板：课表、作业、考试、成绩和 CGPA 放在一页。AI 软件显示不了面板的话，在终端运行 monash my，会在浏览器里打开。同时修复了 2026 年的课没读到的问题，用 Allocate+ 的请运行一次 monash allocate sync。",
+  "en": "New My study panel: classes, assignments, exams, results and CGPA on one page. If your AI app can't show panels, run monash my to open it in the browser. Also fixes 2026 classes missing from Allocate+: run monash allocate sync once."
 }

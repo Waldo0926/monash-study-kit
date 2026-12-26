@@ -469,6 +469,8 @@
     // 没接上的系统上面那行已经写了，这里只说读到一半出的问题
     if (v.moodle_at || !v.overview) (v.notes || []).filter((n) => !/monash \w+ sync/.test(n)).forEach((n) => out.push(el("p", { class: "s-warn" }, n)));
 
+    if (v.classes_note) out.push(el("p", { class: "s-warn" }, v.classes_note));
+
     // 最上面几张卡
     const top = [];
     if (sessions) {

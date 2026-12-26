@@ -8,6 +8,7 @@ Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patc
 - `get_my_monash` (local only, listed after the first Allocate+ or WES sync) shows everything in one panel. `get_class_timetable`, `get_academic_record`, `list_moodle_due`, `list_moodle_assignments` and `get_moodle_grades` each show their own part. Their text results are unchanged, except that the academic record now includes the CGPA.
 - `monash my` opens the same page in the browser, for AI apps that can't show panels. It is one local file in `data/campus/`, readable only by you, and `monash wes forget` or `monash allocate forget` deletes it.
 - Added the Malaysian CGPA, worked out from the unit grades with the same table as the MonashHub calculator. WES only shows the GPA. It is marked as approximate when the same units don't add up to the GPA on WES.
+- Fixed classes missing from the Allocate+ timetable around New Year. The university keeps each year on its own site, and 2026 (including the October intake, the November teaching period and Summer semester A) still uses the old one, which was never read. From October to March `monash allocate sync` now reads both years in one go and merges them. If one year can't be read, its last copy is kept and the timetable says which year is missing. Run `monash allocate sync` once after updating.
 
 ## 1.24.0
 

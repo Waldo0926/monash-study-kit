@@ -145,7 +145,8 @@ def _timetable_view() -> dict:
     lo, hi = now - timedelta(days=7), now + timedelta(days=SESSION_DAYS)
     sessions = [{k: s[k] for k in ("code", "type", "name", "start", "end", "place", "staff")}
                 for s in data["sessions"] if lo < datetime.fromisoformat(s["end"]) and datetime.fromisoformat(s["start"]) < hi]
-    return {"sessions": sessions[:MAX_SESSIONS], "waiting": data["waiting"], "allocate_at": data["synced_at"]}
+    return {"sessions": sessions[:MAX_SESSIONS], "waiting": data["waiting"], "allocate_at": data["synced_at"],
+            "classes_note": campus.missing_note(data)}
 
 
 def _results_view(data: dict) -> dict:

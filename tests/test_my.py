@@ -23,7 +23,7 @@ def unit(code, mark, grade, state="final", credit=6, year="2026"):
 WES = {"units": [unit("FIT1045", 40, "N", year="2025"), unit("FIT1045", 85, "HD"), unit("FIT1047", 75, "D"), unit("MPU3113", 60, "C"),
                  unit("FIT1051", None, "SFR"), unit("FIT1008", None, None, "in_progress")],
        "averages": [{"course": "BACHELOR", "gpa": 3.5, "wam": 80.0}], "synced_at": "2026-12-26T00:00:00+00:00"}
-ALLOCATE = {"units": [], "waiting": [{"code": "FIT1008", "type": "Seminar", "open": False}], "synced_at": "2026-12-26T00:00:00+00:00",
+ALLOCATE = {"units": [], "years": {}, "missing": [2026], "waiting": [{"code": "FIT1008", "type": "Seminar", "open": False}], "synced_at": "2026-12-26T00:00:00+00:00",
             "sessions": [{"code": c, "type": "Applied", "name": "X", "group": "1", "start": ahead(d), "end": ahead(d, 2), "place": ["Room 1"], "staff": []}
                          for c, d in (("FIT1008", -30), ("FIT1008", 2), ("FIT1051", 20), ("FIT1008", 400))]}
 DUE = [{"course": "FIT1008", "activity": "Quiz 1", "name": "Quiz 1 closes", "kind": "closes", "due": ahead(3), "url": URL.format("quiz", 5)},

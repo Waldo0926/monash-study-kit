@@ -24,6 +24,8 @@ def print_timetable(data: dict) -> None:
         table(data["units"], [("code", "代码", 9), ("semester", "学期", 8), ("year", "年份", 5), ("campus", "校区", 12), ("name", "课名", 60)])
     for w in data["not_allocated"]:
         print(f"{w['code']} {w['type']}：" + ("还没分到班" if w["open"] else "还没开放选班"))
+    if data.get("note"):
+        print(f"\n{data['note']}")
     print(f"\n更新时间 {_synced(data)}")
 
 
