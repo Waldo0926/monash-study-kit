@@ -240,7 +240,7 @@ def _wait(browser, system: str, year: int | None, interactive: bool, timeout: fl
     """等这个网站登录好，读一次。"""
     from .browser_login import LoginFailed
     script = WES_JS if not year else ALLOCATE_JS if year >= 2027 else ALLOCATE_OLD_JS
-    started, failed = time.monotonic(), 0
+    started, failed, empty = time.monotonic(), 0, 0
     while time.monotonic() - started < timeout:
         time.sleep(1.5)
         try:
@@ -253,6 +253,10 @@ def _wait(browser, system: str, year: int | None, interactive: bool, timeout: fl
                     raw = _evaluate(browser, t["targetId"], script)
                     if isinstance(raw, dict):
                         return raw
+                    # 旧版没登录会跳走，停在这个网址却一直没有资料，就是那一年没有课，不用干等
+                    empty += 1
+                    if year and year < 2027 and empty >= 12:
+                        raise LoginFailed(f"{year} 年的网站上没有你的资料")
         except LoginFailed:
             raise
         except WebSocketClosed:

@@ -219,6 +219,14 @@ def test_two_sites_in_one_window(monkeypatch):
     assert len(made) == 1 and made[0].cdp.calls.count("Target.createTarget") == 1
 
 
+def test_old_site_without_data_does_not_block_the_next_year(monkeypatch):
+    old, new = page("https://my-timetable.monash.edu/even/student"), page("https://my-timetable.monash.edu/odd-student/")
+    fake_browser(monkeypatch, [old] * 12 + [new])
+    monkeypatch.setattr(campus, "_evaluate", lambda browser, target, script: RAW if script == campus.ALLOCATE_JS else None)
+    got, problem = campus._read("allocate", True, 5, lambda m: None, [2026, 2027])
+    assert set(got) == {2027} and "没有你的资料" in str(problem)
+
+
 def test_closed_window_and_expired_login(monkeypatch):
     # 第一年读到了，第二年关掉窗口，读到的那一年要留着
     fake_browser(monkeypatch, [page("https://my-timetable.monash.edu/even/student"), []])
