@@ -74,6 +74,14 @@ OPTIONAL = {
     "attendance_submit_enabled": ("签到提交（先预览，确认后才执行）", [
         ("你确认自己到课了，再用签到码帮你提交", "我刚上完 FIT2102 的 workshop，签到码是 ABCDE", ""),
     ]),
+    "allocate_enabled": ("Allocate+ 课表", [
+        ("接下来几天的课：时间、教室、老师，还没分到班的课", "这周我有哪些课？在哪个教室？", "monash allocate show"),
+        ("重新读一次选课和课表", "更新一下我的课表", "monash allocate sync"),
+    ]),
+    "wes_enabled": ("WES 成绩单", [
+        ("历年每门课的分数和等级、WAM、GPA", "我现在的 WAM 是多少？", "monash wes show"),
+        ("重新读一次成绩单", "出成绩了，更新一下成绩单", "monash wes sync"),
+    ]),
     "ontrack_enabled": ("OnTrack / Doubtfire", [
         ("列出 OnTrack 课程、任务进度、截止日期和等级", "我在 OnTrack 上 FIT2115 的任务做到哪了？", "monash ontrack tasks FIT2115"),
         ("把任务书 PDF 转成 Markdown 阅读", "帮我读一下 FIT2115 任务 1.1P 的任务书", "monash ontrack read FIT2115 1.1P"),
@@ -89,6 +97,8 @@ OPTIONAL = {
 SETUP = {
     "gmail_enabled": ("接上学校邮箱：自动安装、打开登录窗口，你只要登录", "帮我接上学校邮箱", "monash gmail login"),
     "attendance_enabled": ("接上考勤：自动安装、打开登录窗口，你只要登录", "帮我接上考勤", "monash attendance login"),
+    "allocate_enabled": ("接上 Allocate+ 课表：在终端运行命令，登录一次就好", "怎么接上我的课表？", "monash allocate sync"),
+    "wes_enabled": ("接上 WES 成绩单：在终端运行命令，登录一次就好", "怎么看我的 WAM？", "monash wes sync"),
 }
 # 写操作要先开对应的只读功能
 REQUIRES = {

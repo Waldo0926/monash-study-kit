@@ -926,7 +926,7 @@ class _Parser(argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from . import cli_attendance, cli_ed, cli_gmail, cli_google, cli_ontrack, cli_profile
+    from . import cli_attendance, cli_campus, cli_ed, cli_gmail, cli_google, cli_ontrack, cli_profile
     ap = _Parser(prog="monash", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=f"monash-study-kit {__version__}")
     sub = ap.add_subparsers(dest="cmd")
@@ -1070,6 +1070,8 @@ def build_parser() -> argparse.ArgumentParser:
     cli_gmail.add_commands(sub.add_parser("gmail", help="Gmail 同步、离线搜索与可选邮箱操作").add_subparsers(dest="gcmd", required=True))
     cli_attendance.add_commands(sub.add_parser("attendance", help="考勤门户：登录、状态、读取签到记录（要装 [attendance]）")
                                 .add_subparsers(dest="acmd", required=True))
+    for system, about in (("allocate", "Allocate+：选课、每周的课、教室和老师（只读）"), ("wes", "WES 成绩单：每门课的成绩、WAM 和 GPA（只读）")):
+        cli_campus.add_commands(sub.add_parser(system, help=about).add_subparsers(dest="campus_cmd", required=True), system)
     cli_ontrack.add_commands(sub.add_parser("ontrack", help="OnTrack / Doubtfire：课程、任务、任务书、导师评论与提交")
                              .add_subparsers(dest="ocmd", required=True))
     return ap

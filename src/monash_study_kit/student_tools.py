@@ -7,6 +7,7 @@
   * gmail_manage_enabled       → gmail_prepare_action + execute_student_action
   * attendance_enabled         → 考勤的读取、同步、找签到码、导出，加 student_job_status
   * attendance_submit_enabled  → attendance_prepare_submit + execute_student_action
+  * allocate_enabled、wes_enabled → 课表和成绩单（campus），只读本机存的那份，只给本地
 
 登录前什么都不注册；monash gmail login、monash attendance login 成功后，对应的四个设置
 都会打开（Gmail 用 --read-only 登录时只开读）。写操作每次都先返回完整预览和一次性凭据，
@@ -20,7 +21,7 @@ from __future__ import annotations
 import json
 import traceback
 
-from . import gmail, gmail_tools, service_jobs
+from . import campus, gmail, gmail_tools, service_jobs
 from . import student_services as S
 from .gmail import GmailAuthError
 
@@ -38,7 +39,7 @@ EXECUTE = "execute_student_action"
 # 远程 MCP 按这个名单整组拒绝
 NAMES = frozenset(gmail_tools.TOOLS) | frozenset(GMAIL_READ + ATTENDANCE_READ + ONTRACK_READ
                                                  + GMAIL_WRITE + ATTENDANCE_WRITE + ONTRACK_WRITE
-                                                 + (EXECUTE, JOB_STATUS))
+                                                 + (EXECUTE, JOB_STATUS) + campus.TOOL_NAMES)
 
 
 def scopes(settings: dict) -> set[str]:
@@ -94,6 +95,10 @@ def tools(settings: dict) -> dict:
     """按设置挑出要注册的工具，格式和 mcp_server.TOOLS 一样。"""
     granted = scopes(settings)
     out = dict(gmail_tools.TOOLS) if "gmail.read" in granted else {}
+    if not settings.get("materials_only"):
+        for system, group in campus.TOOLS.items():
+            if settings.get(f"{system}_enabled"):
+                out.update(group)
     names = list(GMAIL_READ) if "gmail.read" in granted else []
     if "attendance.read" in granted:
         names += ATTENDANCE_READ
