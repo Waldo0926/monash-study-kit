@@ -4,7 +4,7 @@
   * AI 里：get_my_monash 出总览；课表、成绩单、作业、截止、Moodle 分数这几个工具各出自己那一块。
   * 浏览器里：monash my 把数据写进页面再打开，给显示不了面板的 AI 软件用。
 
-课表和成绩单读 campus 存在本机的那份，作业和分数当场问 Moodle。哪一块拿不到就在 notes 里说，别的照常显示。
+课表和成绩单读 campus 存在本机的那份，作业和分数当场问 Moodle。哪一块拿不到就写明是哪一块、接着做什么，别的照常显示。
 """
 from __future__ import annotations
 
@@ -75,36 +75,47 @@ def merge(due: list[dict], assigned: list[dict]) -> list[dict]:
 NETWORK_ERRORS = (MoodleError, urllib.error.URLError, TimeoutError, ConnectionError)
 
 
-def _moodle(client, courses: list[dict], notes: list[str]) -> tuple[list[dict], list[dict], bool]:
-    read = client is not None
+PARTS = {"calendar": "日历里的测验和截止日期", "work": "作业", "marks": "分数"}
+MOODLE_NOTES = {"signed_out": "还没登录 Moodle，请在终端运行 monash login", "expired": "Moodle 登录过期了，请在终端运行 monash login",
+                "offline": "连不上 Moodle，检查网络后再试一次"}
+
+
+def _moodle(client, courses: list[dict], state: str) -> dict:
+    """state：ok、signed_out、expired、offline。哪门课的哪一项没读到记在 lost 里，老师没开放成绩的课不算。"""
     due: list[dict] = []
     assigned: list[dict] = []
     marks: list[dict] = []
+    lost: list[dict] = []
     try:
         due = from_due(F.due(client, 60, include_overdue_days=0))
     except MoodleAuthError:
-        pass        # 下面读作业时会说
-    except NETWORK_ERRORS as e:
-        notes.append(f"连不上 Moodle（{e}）：日历里的测验和截止日期缺失")
-    if client is None:
-        notes.append("Moodle 没登录或连不上：不知道作业交没交，也没有分数")
-    for c in courses if client is not None else []:
-        code = course_code(c)
+        pass        # 下面读作业时会发现
+    except NETWORK_ERRORS:
+        lost.append({"code": "", "parts": ["calendar"]})
+    for c in courses if state == "ok" else []:
+        code, parts = course_code(c), []
         try:
-            assigned += from_assignments(F.assignments(client, c))
-            items = [{"name": g["item"], "grade": g["grade"]} for g in F.grades(client, c["id"], graded_only=True)]
-            if items:
-                marks.append({"code": code, "items": items})
+            try:
+                assigned += from_assignments(F.assignments(client, c))
+            except NETWORK_ERRORS as e:
+                if not getattr(e, "hidden", False):
+                    parts.append("work")
+            try:
+                items = [{"name": g["item"], "grade": g["grade"]} for g in F.grades(client, c["id"], graded_only=True)]
+                if items:
+                    marks.append({"code": code, "items": items})
+            except NETWORK_ERRORS as e:
+                if not getattr(e, "hidden", False):
+                    parts.append("marks")
         except MoodleAuthError:
-            notes.append("Moodle 登录过期：作业状态和分数缺失")
-            read = False
+            state = "expired"
             break
-        except NETWORK_ERRORS:
-            notes.append(f"{code} 没有读到，等一下再试")
-    return merge(due, assigned), marks, read
+        if parts:
+            lost.append({"code": code, "parts": parts})
+    return {"tasks": merge(due, assigned), "moodle_marks": marks, "moodle_state": state, "moodle_lost": lost}
 
 
-def overview(client, courses: list[dict]) -> dict:
+def overview(client, courses: list[dict], state: str = "ok") -> dict:
     notes: list[str] = []
     out: dict = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     for key, read in (("classes", campus.timetable), ("results", campus.record)):
@@ -113,7 +124,11 @@ def overview(client, courses: list[dict]) -> dict:
         except campus.CampusError as e:
             out[key] = None
             notes.append(str(e))
-    out["tasks"], out["moodle_marks"], out["moodle_read"] = _moodle(client, courses, notes)
+    out |= _moodle(client, courses, state)
+    if note := MOODLE_NOTES.get(out["moodle_state"]):
+        notes.append(f"{note}。现在不知道作业交没交，也没有分数")
+    if out["moodle_lost"]:
+        notes.append("，".join(f"{x['code']} 的{'和'.join(PARTS[p] for p in x['parts'])}".removeprefix(" 的") for x in out["moodle_lost"]) + "没有读到，等一下再试")
     out["notes"] = notes
     return out
 
@@ -123,12 +138,15 @@ def _run(_arguments):
     from . import mcp_server as M
     client = M._client_or_none()
     courses: list[dict] = []
+    state = "ok" if client is not None else "signed_out"
     if client is not None:
         try:
             courses = M._tracked_or_current()
-        except (MoodleAuthError, *NETWORK_ERRORS):
-            client = None
-    return overview(client, courses)
+        except MoodleAuthError:
+            client, state = None, "expired"
+        except NETWORK_ERRORS:
+            client, state = None, "offline"
+    return overview(client, courses, state)
 
 
 TOOL_NAME = "get_my_monash"
@@ -146,7 +164,8 @@ def _timetable_view() -> dict:
     sessions = [{k: s[k] for k in ("code", "type", "name", "start", "end", "place", "staff")}
                 for s in data["sessions"] if lo < datetime.fromisoformat(s["end"]) and datetime.fromisoformat(s["start"]) < hi]
     return {"sessions": sessions[:MAX_SESSIONS], "waiting": data["waiting"], "allocate_at": data["synced_at"],
-            "classes_note": campus.missing_note(data)}
+            "missed_years": [{"year": y, "kept": str(y) in data["years"]} for y in data.get("missing", [])],
+            "one_year_only": "years" not in data}       # 1.24 存的文件只读过一个网站
 
 
 def _results_view(data: dict) -> dict:
@@ -158,9 +177,10 @@ def view(name: str, arguments: dict, data) -> dict | None:
     base = {"kind": "school", "zone": zone_name()}
     course = str(arguments.get("course") or "").strip().upper()
     if name == TOOL_NAME:
-        return {**base, "overview": True, "moodle_at": data["generated_at"] if data["moodle_read"] else None,
+        return {**base, "overview": True, "moodle_at": data["generated_at"] if data["moodle_state"] == "ok" else None,
+                "moodle_state": data["moodle_state"], "moodle_lost": data["moodle_lost"],
                 **(_timetable_view() if data["classes"] else {}), **(_results_view(data["results"]) if data["results"] else {}),
-                "tasks": data["tasks"], "tasks_read": data["moodle_read"], "marks": data["moodle_marks"], "notes": data["notes"]}
+                "tasks": data["tasks"], "tasks_read": data["moodle_state"] == "ok", "marks": data["moodle_marks"]}
     if name == "get_class_timetable":
         part = _timetable_view()
         if course:

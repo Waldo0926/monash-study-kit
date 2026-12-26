@@ -2,6 +2,15 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.26.0
+
+- The My study page now asks until Allocate+, Moodle and WES are all signed in, like the MonashHub website and app. It says how many are connected and which one is next, with a card for each missing one and a button that copies the command. Classes read more than 7 days ago and results read more than 30 days ago ask for a new sign-in and still show.
+- Cards for a system you have not signed in to say "After you sign in" instead of "None now". A Moodle sign-in that expired and a network problem are told apart.
+- When something on Moodle can't be read, the page names the unit and whether it is the assignments or the marks. One failing no longer drops the other, and a unit whose teacher hides the marks is not counted as a failure.
+- The page has a switch for its look: light, dark or automatic. Automatic follows the time of day in the browser and the AI app in the chat.
+- Added links to the Malaysia and Australia room timetables.
+- Fixed warnings on the page that had no space around the text.
+
 ## 1.25.0
 
 - New "My study" panel with the same look as the page on MonashHub and in its app: next class, next due, exams, WAM, GPA and CGPA on top, then the week's classes, assignments with their submission state, results by year and marks on Moodle. Light and dark, Chinese and English, desktop and phone width.

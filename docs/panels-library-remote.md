@@ -39,6 +39,11 @@ the matching part of the same page. The remote server refuses `get_my_monash`,
 the timetable and the academic record. Classes and results come from the saved copy,
 assignments and Moodle marks are read when you ask.
 
+Since 1.26.0 the overview shows a card for each system that is not signed in, expired
+or old (7 days for classes, 30 for results), with the command to run. Moodle units
+that could not be read are named with the missing part. The look can be light, dark or
+automatic, saved in the browser's local storage where the app allows it.
+
 The exam card only knows quizzes and tests on Moodle, not the official exam timetable.
 
 In an AI app without panels, run `monash my`. It writes one page with the data inside
