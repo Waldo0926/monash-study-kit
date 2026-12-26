@@ -2,6 +2,13 @@
 
 Version numbers follow `__version__` in `src/monash_study_kit/__init__.py`: patch for bug fixes, minor for new features.
 
+## 1.24.0
+
+- Added read-only Allocate+ support (`monash allocate sync` / `show`): enrolled units, allocated classes with room and teacher per date, and groups that are not allocated yet. Options the university has not released are left in the page and never saved.
+- Added read-only WES support (`monash wes sync` / `show`): marks and grades per unit, WAM, GPA, exempted units and units still in progress. Only the results page is opened, never the enrolment form.
+- Both use the existing dedicated login window. No cookie is saved, nothing runs on a login page, and results stay in `data/campus/`. `forget` deletes them.
+- New local MCP tools `get_class_timetable` and `get_academic_record`, listed only after the first sync and refused for remote clients.
+
 ## 1.23.3
 
 - Updated documentation URLs from `docs.secureview.tech` to `docs.sxwen.com`.

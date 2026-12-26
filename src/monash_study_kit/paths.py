@@ -52,6 +52,8 @@ DEFAULTS = {
     "ontrack_enabled": False,     # monash ontrack login 成功后自动打开：OnTrack / Doubtfire 本地与远程 MCP 工具及待办整合
     "ontrack_url": "https://ontrack.infotech.monash.edu",  # Monash OnTrack / Doubtfire 默认站点地址（HTTPS），可用 --url 或设置覆盖
     "ontrack_write_enabled": False,  # 默认只读；设为 true 后 MCP 允许预览并经用户确认后修改任务状态、读/发导师消息（不含交作业）
+    "allocate_enabled": False,    # monash allocate sync 成功后自动打开：本地 MCP 可以查课表，只读
+    "wes_enabled": False,         # monash wes sync 成功后自动打开：本地 MCP 可以查成绩单，只读；远程 MCP 不给
     "download_videos": False,     # 录像动辄几百 MB；没装 [media] 转不了字幕，下下来 Claude 也看不了
     "max_file_mb": 300,           # 单个课件超过多少 MB 就不下，记成链接；0 = 不限。整个文件夹的 zip 超了会改成一个个下
     "skip_types": "",             # 不下哪几类文件，逗号隔开：slides,docs,sheets,archives,images,audio,code,pdf（录像看 download_videos）

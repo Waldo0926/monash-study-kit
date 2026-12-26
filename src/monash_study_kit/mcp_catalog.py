@@ -91,6 +91,8 @@ PARAM_HELP = {
     ("search_moodle_activities", "course"): "课程号；省略=跟踪的课程",
     ("search_moodle_activities", "limit"): "结果数，默认15，最多50",
     ("get_study_todo", "days"): "未来天数，默认7",
+    ("get_class_timetable", "days"): "未来天数，默认7",
+    ("get_class_timetable", "course"): "课程号；省略=全部",
     ("get_monash_status", "full"): "true=完整诊断；false=简要状态",
     ("list_moodle_due", "course"): "课程号，如 FIT2102；省略=全部",
     ("list_moodle_due", "days"): "未来天数，默认14",

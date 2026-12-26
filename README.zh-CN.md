@@ -65,6 +65,7 @@ monash setup
 | Moodle 与 Ed 同步 | 本地按课程与周次分目录保存（`MONASH_KIT_HOME`），支持后台续期、变更追踪（`monash changes`）与文件过滤管理（`monash skipped`） | [资料与同步](https://docs.sxwen.com/zh-cn/study-kit/materials/) |
 | 全文检索与上下文包 | 基于 SQLite FTS5 搜索 PDF、Office 课件、录播字幕与 Ed 帖子（`monash grep`），并支持按 Token 预算聚合的 XML 上下文包（`monash pack` / `get_unit_context_pack`） | [命令与预设问题](https://docs.sxwen.com/zh-cn/study-kit/commands/) |
 | 学期周视图与导出 | 汇总 Moodle/Ed/OnTrack 待办并可生成私有 `.ics` 日历快照（`monash semester`），整课导出 Markdown/PDF（`monash export`）及本地资料浏览器（`monash library`） | [CLI 命令行参考](https://docs.sxwen.com/zh-cn/study-kit/cli/) |
+| Allocate+ 与 WES（可选） | 每周的课、教室和老师（`monash allocate`），每门课的成绩、WAM 和 GPA（`monash wes`）。只读，只存在本机，远程客户端用不了 | `monash allocate --help` |
 | OnTrack / Doubtfire（可选） | 复用本地浏览器会话的纯 Python 客户端，提供任务快照、任务书 PDF 提取、未读评论与需二次确认的写操作 | [OnTrack 指南](https://docs.sxwen.com/zh-cn/study-kit/ontrack/) |
 | 录播、邮箱与考勤（可选） | `[media]` 本地离线转写，`[gmail]` 与 `[attendance]` 可选组件，所有有副作用操作均强制两步预览确认 | [邮箱、考勤与录播](https://docs.sxwen.com/zh-cn/study-kit/mail-attendance/) |
 | 自托管远程 MCP（可选） | 单用户 OAuth 2.1 + PKCE HTTPS 服务与细粒度客户端授权范围，支持 ChatGPT 与网页端接入 | [远程模式](https://docs.sxwen.com/zh-cn/study-kit/remote/) |
