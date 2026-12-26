@@ -3,15 +3,17 @@ from __future__ import annotations
 
 from importlib.resources import files
 
+from . import my
+
 URI = "ui://monash/study-panel.html"
 MIME = "text/html;profile=mcp-app"
 VIEW_KEY = "monash/view"
-TOOLS = {"get_study_todo", "get_ed_lessons"}
+TOOLS = {"get_study_todo", "get_ed_lessons"} | my.VIEW_TOOLS
 
 
 def resource() -> dict:
     return {"uri": URI, "name": "Study panels", "mimeType": MIME,
-            "description": "Read-only study todo, lesson progress and quiz practice.",
+            "description": "Read-only study todo, classes, assignments, marks, lesson progress and quiz practice.",
             "_meta": {"ui": {"csp": {"connectDomains": [], "resourceDomains": []}}}}
 
 
@@ -67,4 +69,6 @@ def payload(name: str, args: dict, data, ed_connection) -> dict | None:
                 for lesson in module["unfinished"]:
                     lesson["has_quiz"] = lesson["url"] in quiz_urls
             return view
+    if name in my.VIEW_TOOLS:
+        return my.view(name, args, data)
     return None

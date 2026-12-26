@@ -18,6 +18,9 @@ Local-first **MCP server and CLI** that connects Monash **Moodle**, **Ed Discuss
 
 <table>
 <tr>
+<td colspan="2"><img src="docs/screenshots/panel-my-en.png" alt="My study panel: classes, assignments, exams and results"></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/panel-todo-en.png" alt="Study Kit to-do panel"></td>
 <td width="50%"><img src="docs/screenshots/ask-assignment-en.png" alt="Assignment requirements and sources"><br><br><img src="docs/screenshots/ask-topic-en.png" alt="Slide and recording search"></td>
 </tr>
@@ -65,7 +68,8 @@ For client connection commands (`monash connect`), Windows/Linux caveats, and up
 | Moodle & Ed sync | Local-first sync into structured unit/week folders (`MONASH_KIT_HOME`), background keepalive, change feed (`monash changes`), selective file filtering (`monash skipped`) | [Materials & Sync](https://docs.sxwen.com/study-kit/materials/) |
 | Full-text search & Context Packs | SQLite FTS5 search across PDFs, Office files, transcripts, and Ed lessons (`monash grep`), plus layered token-budgeted XML context packs (`monash pack` / `get_unit_context_pack`) | [Commands & Prompts](https://docs.sxwen.com/study-kit/commands/) |
 | Semester view & Export | Combined weekly Moodle/Ed/OnTrack schedule with optional private `.ics` snapshot (`monash semester`), single-unit Markdown/PDF course packages (`monash export`), local library browser (`monash library`) | [CLI Reference](https://docs.sxwen.com/study-kit/cli/) |
-| Allocate+ & WES (opt-in) | Weekly classes with room and teacher (`monash allocate`), marks, WAM and GPA (`monash wes`). Read-only, kept on this computer, not available to remote clients | `monash allocate --help` |
+| Allocate+ & WES (opt-in) | Weekly classes with room and teacher (`monash allocate`, both years around New Year), marks, WAM and GPA (`monash wes`). Read-only, kept on this computer, not available to remote clients | `monash allocate --help` |
+| My study page | Classes, assignments, exams, results and CGPA on one page, as a panel in the AI app or in the browser. Needs Allocate+ or WES for the panel | `monash my` |
 | OnTrack / Doubtfire (opt-in) | Pure-Python client sharing Study Kit's browser profile, task snapshots, task-sheet PDF extraction, unread chat tracking, and confirmation-gated write commands | [OnTrack Guide](https://docs.sxwen.com/study-kit/ontrack/) |
 | Recordings, Mail & Attendance (opt-in) | `[media]` local transcription (`faster-whisper` / `yt-dlp`), `[gmail]` and `[attendance]` extras with explicit two-step preview confirmation before any side effect | [Mail, Attendance & Media](https://docs.sxwen.com/study-kit/mail-attendance/) |
 | Remote MCP (self-hosted) | Single-user OAuth 2.1 + PKCE HTTPS server with per-client scopes for ChatGPT or web clients | [Remote Mode](https://docs.sxwen.com/study-kit/remote/) |

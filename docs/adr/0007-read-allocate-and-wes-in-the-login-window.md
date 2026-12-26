@@ -21,6 +21,14 @@ Three limits come with it:
 * Marks are sensitive. Both tools are listed only for local MCP clients after the
   first sync, and the remote server refuses them by name.
 
+Allocate+ keeps each year on its own site with its own sign in. 2026 is the old
+version at `/even/student`, 2027 the new one at `/odd-student/`, and the two return
+different data. Since 1.25.0 both are read from October to March, because summer
+classes run over New Year. Each year is saved separately and merged, so a failed
+year keeps its last copy. The old site has the timetable in the page already, so
+nothing is requested there. Its time zone field says Melbourne for Malaysian units,
+so those always use Malaysian time.
+
 Costs: the readers depend on the page layout and on Allocate+'s internal JSON. When
 either changes, sync stops with an error and keeps the old copy. Data is as old as
 the last sync, so every answer carries `synced_at`. Named profiles and

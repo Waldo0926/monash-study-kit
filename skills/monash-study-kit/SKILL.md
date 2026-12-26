@@ -40,7 +40,8 @@ Talk to the student in the language they use with you. Command output is in Chin
 | Which classes I haven't checked in to (optional) | `monash attendance overview` |
 | Attendance code for a class (optional) | `monash attendance codes` |
 | My classes this week, rooms and teachers (optional, only if set up) | `monash allocate show` |
-| My marks, WAM and GPA from WES (optional, only if set up) | `monash wes show` |
+| My marks, WAM, GPA and CGPA from WES (optional, only if set up) | `monash wes show` |
+| Classes, assignments, exams and results on one page, opened in the browser | `monash my` |
 | OnTrack units and task progress (optional, only if set up) | `monash ontrack courses` |
 | OnTrack tasks for a unit (optional) | `monash ontrack tasks FIT2115` |
 | Read an OnTrack task sheet PDF as Markdown (optional) | `monash ontrack read FIT2115 1.1P` |

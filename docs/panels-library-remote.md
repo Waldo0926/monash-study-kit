@@ -30,6 +30,20 @@ same backend as `monash moodle find`. It searches names, while `search_content`
 searches downloaded file text. The local catalog is now 18 tools; all 17 existing
 tool names, argument schemas, annotations and descriptions remain compatible.
 
+### My study panel (1.25.0)
+
+`get_my_monash` puts classes, assignments, exams and results in one panel. It is a
+local tool and appears after the first `monash allocate sync` or `monash wes sync`.
+The timetable, academic record, due dates, assignments and Moodle grades tools show
+the matching part of the same page. The remote server refuses `get_my_monash`,
+the timetable and the academic record. Classes and results come from the saved copy,
+assignments and Moodle marks are read when you ask.
+
+The exam card only knows quizzes and tests on Moodle, not the official exam timetable.
+
+In an AI app without panels, run `monash my`. It writes one page with the data inside
+to `data/campus/my-monash.html` (owner-only) and opens it in the browser.
+
 ## Browse synced files without an AI
 
 ```sh

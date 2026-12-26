@@ -76,10 +76,12 @@ OPTIONAL = {
     ]),
     "allocate_enabled": ("Allocate+ 课表", [
         ("接下来几天的课：时间、教室、老师，还没分到班的课", "这周我有哪些课？在哪个教室？", "monash allocate show"),
+        ("课表、作业、考试和成绩放在一页", "打开我的 Monash", "monash my"),
         ("重新读一次选课和课表", "更新一下我的课表", "monash allocate sync"),
     ]),
     "wes_enabled": ("WES 成绩单", [
         ("历年每门课的分数和等级、WAM、GPA", "我现在的 WAM 是多少？", "monash wes show"),
+        ("课表、作业、考试和成绩放在一页", "打开我的 Monash", "monash my"),
         ("重新读一次成绩单", "出成绩了，更新一下成绩单", "monash wes sync"),
     ]),
     "ontrack_enabled": ("OnTrack / Doubtfire", [

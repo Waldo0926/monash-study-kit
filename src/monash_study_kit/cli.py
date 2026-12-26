@@ -21,6 +21,7 @@
 
     monash media                 # 录播：取 YouTube 字幕、下载 Zoom 录像并转写（要装 [media]）
     monash open [ed]             # 打开课件文件夹（ed：Ed Lessons 的，按 课号/周/lesson 分好）
+    monash my                    # 我的 Monash：课表、作业、考试和成绩放在一页，在浏览器里打开
     monash library --open        # 在浏览器里翻已同步的课件（只在本机）
     monash config                # 看/改设置
     monash update                # 更新到最新版
@@ -619,6 +620,11 @@ def cmd_mcp(args):
     mcp_server.main()
 
 
+def cmd_my(args):
+    from . import my
+    return my.command(args)
+
+
 def cmd_library(args):
     from . import library
     return library.command(args)
@@ -1021,6 +1027,9 @@ def build_parser() -> argparse.ArgumentParser:
     cmd(k, "run", cmd_keepalive, help="马上续期一次（定时任务调用的就是它）")
     cmd(sub, "update", cmd_update, help="更新到最新版")
     cmd(sub, "mcp", cmd_mcp, help="MCP 服务器（Claude 启动它，不用手动跑）")
+    p = cmd(sub, "my", cmd_my, help="我的 Monash：课表、作业、考试和成绩放在一页，在浏览器里打开")
+    p.add_argument("--no-open", action="store_true", help="只写出页面，不打开浏览器")
+    p.add_argument("--json", action="store_true", help="输出 JSON，不写页面")
     p = cmd(sub, "library", cmd_library, help="本机课件浏览页（只读，不联网同步）")
     p.add_argument("--port", type=int, default=8766)
     p.add_argument("--open", action="store_true", help="同时打开浏览器")

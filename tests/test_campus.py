@@ -10,7 +10,7 @@ from monash_study_kit.browser_login import LoginFailed
 
 RAW = {
     "units": [{"code": "FIT1008", "name": "INTRO", "semester": "S1-01", "year": "2027", "campus": "MALAYSIA"}],
-    "waiting": [{"code": "FIT1008", "type": "Seminar", "open": False}],
+    "waiting": [{"code": "FIT1047", "type": "Seminar", "open": False}],
     "classes": [{"code": "FIT1008", "type": "Applied", "name": "INTRO", "group": "02", "dates": ["10/03/2027", "03/03/2027", "bad"], "start": "12:00",
                  "minutes": 120, "zone": "Asia/Kuala_Lumpur",
                  "places": [{"name": "Room 1", "dates": ["03/03/2027"]}, {"name": "Room 2", "dates": ["10/03/2027"]}],
@@ -40,7 +40,14 @@ def clean(tmp_path, monkeypatch):
 
 
 def save(monkeypatch, system, raw):
-    monkeypatch.setattr(campus, "_read", lambda *a: raw)
+    """raw 是一份就当两年里只有第一年有课，传 {年份: 资料} 就按年份给。没给的年份当作没登录。"""
+    monkeypatch.setattr(campus, "allocate_years", lambda: [2026, 2027])
+
+    def read(system, interactive, timeout, log, years):
+        by_year = raw if 2026 in raw or 2027 in raw else {years[0]: raw}
+        got = {y: by_year[y] for y in years if y in by_year}
+        return got, None if len(got) == len(years) else LoginFailed("要重新登录")
+    monkeypatch.setattr(campus, "_read", read)
     return campus.sync(system, log=lambda m: None)
 
 
@@ -65,28 +72,92 @@ def test_unknown_page_is_an_error_and_keeps_the_old_copy(monkeypatch):
     assert campus.record()["units"]
 
 
-@pytest.mark.parametrize("system,url,title,ok", [
-    ("allocate", "https://my-timetable.monash.edu/odd-student/dashboard.htm", "", True),
-    ("allocate", "https://my-timetable.monash.edu/", "", False),
-    ("allocate", "https://my-timetable.monash.edu.evil.com/odd-student/", "", False),
-    ("allocate", "https://my-timetable.monash.edu@evil.com/odd-student/", "", False),
-    ("wes", "https://my.monash.edu/wes/exam/results/", "Web Enrolment System", True),
-    ("wes", "https://my.monash.edu/wes/exam/results/", "my.monash, the Monash University portal: Login", False),
-    ("wes", "http://my.monash.edu/wes/", "Web Enrolment System", False),
-    ("wes", "https://monashuni.okta.com/wes/", "Web Enrolment System", False),
+@pytest.mark.parametrize("year,url,title,ok", [
+    (2027, "https://my-timetable.monash.edu/odd-student/dashboard.htm", "", True),
+    (2027, "https://my-timetable.monash.edu/odd-student", "", True),
+    (2027, "https://my-timetable.monash.edu/", "", False),
+    (2027, "https://my-timetable.monash.edu/even/student?ss=x", "", False),
+    (2026, "https://my-timetable.monash.edu/even/student?ss=x", "", True),
+    (2026, "https://my-timetable.monash.edu/odd-student/", "", False),
+    (2027, "https://my-timetable.monash.edu.evil.com/odd-student/", "", False),
+    (2027, "https://my-timetable.monash.edu@evil.com/odd-student/", "", False),
+    (None, "https://my.monash.edu/wes/exam/results/", "Web Enrolment System", True),
+    (None, "https://my.monash.edu/wes/exam/results/", "my.monash, the Monash University portal: Login", False),
+    (None, "http://my.monash.edu/wes/", "Web Enrolment System", False),
+    (None, "https://monashuni.okta.com/wes/", "Web Enrolment System", False),
 ])
-def test_only_reads_after_login(system, url, title, ok):
-    assert campus.ready(system, url, title) is ok
+def test_only_reads_after_login(year, url, title, ok):
+    assert campus.ready("allocate" if year else "wes", url, title, year) is ok
 
 
-def test_year_decides_the_site():
-    assert "/even-student/" in campus.allocate_home(datetime(2026, 11, 30))
-    assert "/odd-student/" in campus.allocate_home(datetime(2026, 12, 1))
+def test_each_year_has_its_own_site():
+    assert campus.allocate_home(2026).endswith("/even/student")
+    assert campus.allocate_home(2027).endswith("/odd-student/")
+    # 年底和年初两年的课会同时在上
+    assert campus.allocate_years(datetime(2026, 9, 30)) == [2026]
+    assert campus.allocate_years(datetime(2026, 12, 26)) == [2026, 2027]
+    assert campus.allocate_years(datetime(2027, 1, 5)) == [2027, 2026]
+
+
+def one_class(code, *dates, zone="Asia/Kuala_Lumpur"):
+    return {"units": [{"code": code, "name": "X", "semester": "SSA-02", "campus": "MALAYSIA"}], "waiting": [],
+            "classes": [{"code": code, "type": "Applied", "group": "01", "dates": list(dates), "start": "10:00", "minutes": 60, "zone": zone}]}
+
+
+def test_both_years_make_one_timetable(monkeypatch):
+    """2026 年 10 月入学的，12 月底的课在 2026 的网站上，只读 2027 就看不到。"""
+    old, new = one_class("FIT1045", "28/12/2026", "4/1/2027"), one_class("FIT1008", "3/3/2027")
+    new["classes"] += one_class("FIT1045", "04/01/2027")["classes"]
+    data = save(monkeypatch, "allocate", {2026: old, 2027: new})
+    assert [(s["code"], s["start"][:10]) for s in data["sessions"]] == [("FIT1045", "2026-12-28"), ("FIT1045", "2027-01-04"), ("FIT1008", "2027-03-03")]
+    assert [u["year"] for u in data["units"]] == ["2026", "2027"] and data["missing"] == []
+    now = datetime(2026, 12, 26, tzinfo=timezone.utc)
+    assert "note" not in campus.timetable(7, now=now) and len(campus.timetable(7, now=now)["sessions"]) == 1
+
+
+def test_one_year_failing_keeps_its_old_classes(monkeypatch):
+    both = {2026: one_class("FIT1045", "28/12/2026"), 2027: one_class("FIT1008", "03/03/2027")}
+    save(monkeypatch, "allocate", both)
+    data = save(monkeypatch, "allocate", {2027: one_class("FIT2099", "03/03/2027")})
+    assert [s["code"] for s in data["sessions"]] == ["FIT1045", "FIT2099"] and data["missing"] == [2026]
+    assert "2026 年的课这次没读到，显示的是上次的" in campus.timetable(7)["note"]
+    # 两边都没读到就报错，原来的文件不动
+    monkeypatch.setattr(campus, "_read", lambda *a: ({}, LoginFailed("要重新登录")))
+    with pytest.raises(LoginFailed):
+        campus.sync("allocate", log=lambda m: None)
+    assert len(campus.cached("allocate")["sessions"]) == 2
+
+
+def test_a_year_without_classes_does_not_open_the_window_every_time(monkeypatch, tmp_path):
+    (tmp_path / "profile" / "Default").mkdir(parents=True)
+    monkeypatch.setattr(campus, "BROWSER_PROFILE", tmp_path / "profile")
+    monkeypatch.setattr(campus, "allocate_years", lambda: [2026, 2027])
+    asked = []
+
+    def read(system, interactive, timeout, log, years):
+        asked.append((interactive, years))
+        return ({2027: RAW} if 2027 in years else {}), LoginFailed("没读到")
+    monkeypatch.setattr(campus, "_read", read)
+    for _ in range(2):
+        campus.sync("allocate", log=lambda m: None)
+    assert asked == [(False, [2026, 2027]), (True, [2026]), (False, [2026, 2027])]
+
+
+def test_file_from_the_old_version_asks_for_a_sync(monkeypatch):
+    data = save(monkeypatch, "allocate", RAW)
+    del data["years"], data["missing"]
+    assert "更新一次课表" in campus.missing_note(data)
+
+
+def test_finished_unit_is_not_waiting():
+    raw = {**RAW, "waiting": [{"code": "FIT1008", "type": "Seminar", "open": True}]}
+    assert campus.parse_allocate(raw, now=datetime(2027, 3, 1, tzinfo=timezone.utc))["waiting"]
+    assert not campus.parse_allocate(raw, now=datetime(2027, 6, 1, tzinfo=timezone.utc))["waiting"]
 
 
 def test_scripts_only_read():
-    for script in (campus.ALLOCATE_JS, campus.WES_JS):
-        assert "method" not in script and "enrolment_form" not in script and ".click" not in script and ".submit" not in script
+    for script in (campus.ALLOCATE_JS, campus.ALLOCATE_OLD_JS, campus.WES_JS):
+        assert "fetch" not in campus.ALLOCATE_OLD_JS and "method" not in script and "enrolment_form" not in script and ".click" not in script and ".submit" not in script
 
 
 def test_timetable_window(monkeypatch):
@@ -136,19 +207,34 @@ def page(url):
 def test_nothing_runs_on_the_login_page(monkeypatch):
     made = fake_browser(monkeypatch, [page("https://monashuni.okta.com/login"), page("https://monashuni.okta.com/login"),
                                       page("https://my-timetable.monash.edu/odd-student/")])
-    assert campus._read("allocate", True, 5, lambda m: None) == RAW
+    assert campus._read("allocate", True, 5, lambda m: None, [2027]) == ({2027: RAW}, None)
     calls = made[0].cdp.calls
     assert calls.index("Target.attachToTarget") > 2 and calls.count("Runtime.evaluate") == 1 and made[0].closed
 
 
+def test_two_sites_in_one_window(monkeypatch):
+    made = fake_browser(monkeypatch, [page("https://my-timetable.monash.edu/even/student?ss=x"), page("https://my-timetable.monash.edu/odd-student/")])
+    got, problem = campus._read("allocate", True, 5, lambda m: None, [2026, 2027])
+    assert set(got) == {2026, 2027} and problem is None
+    assert len(made) == 1 and made[0].cdp.calls.count("Target.createTarget") == 1
+
+
+def test_old_site_without_data_does_not_block_the_next_year(monkeypatch):
+    old, new = page("https://my-timetable.monash.edu/even/student"), page("https://my-timetable.monash.edu/odd-student/")
+    fake_browser(monkeypatch, [old] * 12 + [new])
+    monkeypatch.setattr(campus, "_evaluate", lambda browser, target, script: RAW if script == campus.ALLOCATE_JS else None)
+    got, problem = campus._read("allocate", True, 5, lambda m: None, [2026, 2027])
+    assert set(got) == {2027} and "没有你的资料" in str(problem)
+
+
 def test_closed_window_and_expired_login(monkeypatch):
-    made = fake_browser(monkeypatch, [[]])
-    with pytest.raises(LoginFailed):
-        campus._read("allocate", True, 5, lambda m: None)
-    assert made[0].closed
-    fake_browser(monkeypatch, [page("https://monashuni.okta.com/login")])
-    with pytest.raises(LoginFailed):
-        campus._read("allocate", False, 0.05, lambda m: None)
+    # 第一年读到了，第二年关掉窗口，读到的那一年要留着
+    fake_browser(monkeypatch, [page("https://my-timetable.monash.edu/even/student"), []])
+    got, problem = campus._read("allocate", True, 5, lambda m: None, [2026, 2027])
+    assert set(got) == {2026} and isinstance(problem, LoginFailed)
+    made = fake_browser(monkeypatch, [page("https://monashuni.okta.com/login")])
+    got, problem = campus._read("allocate", False, 0.05, lambda m: None, [2027])
+    assert got == {} and isinstance(problem, LoginFailed) and made[0].closed
 
 
 def test_materials_only_refuses(monkeypatch):
