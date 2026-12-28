@@ -1,8 +1,8 @@
 # Documentation screenshots / 文档截图
 
-`course-export.png` shows actual Study Kit 1.11.2 CLI output and the resulting ZIP listing, captured on 3 November 2026. All course data is synthetic. A missing attachment and an unauthorized Google link deliberately demonstrate incomplete exports. No Google consent or network sync is performed.
+`course-export.png` shows actual Study Kit 1.26.0 CLI output and the resulting ZIP listing, captured on 28 December 2026. All course data is synthetic. A missing attachment and an unauthorized Google link deliberately demonstrate incomplete exports. No Google consent or network sync is performed.
 
-`course-export.png` 是 2026-11-03 使用 1.11.2 实际导出和 ZIP 文件列表生成的截图。课程资料全部为合成数据，故意保留缺失附件及未授权 Google 链接；未登录、未联网同步。
+`course-export.png` 是 2026-12-28 使用 1.26.0 实际导出和 ZIP 文件列表生成的截图。课程资料全部为合成数据，故意保留缺失附件及未授权 Google 链接；未登录、未联网同步。
 
 To reproduce the underlying export / 重现实际导出：
 
